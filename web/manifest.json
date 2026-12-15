@@ -3,8 +3,8 @@
     "short_name": "Pokédex",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#22262E",
-    "theme_color": "#22262E",
+    "background_color": "#D94A38",
+    "theme_color": "#D94A38",
     "description": "Pokédex app built with Flutter, Cubit and PokéAPI.",
     "prefer_related_applications": false,
     "icons": [
