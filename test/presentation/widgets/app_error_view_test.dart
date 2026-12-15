@@ -3,18 +3,18 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pokedex_app/presentation/widgets/widgets.dart';
 
 void main() {
-  testWidgets('el botón reintentar llama al callback', (tester) async {
+  testWidgets('the retry button calls the callback', (tester) async {
     var retries = 0;
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: AppErrorView(message: 'Falló', onRetry: () => retries++),
+          body: AppErrorView(message: 'Failed', onRetry: () => retries++),
         ),
       ),
     );
 
-    expect(find.text('Falló'), findsOneWidget);
-    await tester.tap(find.text('Reintentar'));
+    expect(find.text('Failed'), findsOneWidget);
+    await tester.tap(find.text('Retry'));
     expect(retries, 1);
   });
 }

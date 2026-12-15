@@ -12,5 +12,5 @@ linter:
   rules:
     public_member_api_docs: false
     lines_longer_than_80_chars: false
-    # Sintaxis nueva de Dart 3.14; la desactivamos para compatibilidad.
+    # New Dart 3.14 syntax; disabled for compatibility.
     unnecessary_type_name_in_constructor: false

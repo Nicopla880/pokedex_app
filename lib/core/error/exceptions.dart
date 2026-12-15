@@ -1,4 +1,4 @@
-/// Excepciones de la capa de datos. El repositorio las traduce a `Failure`.
+/// Data layer exceptions. The repository translates them to `Failure`.
 sealed class AppException implements Exception {
   const AppException([this.message]);
 
@@ -8,12 +8,12 @@ sealed class AppException implements Exception {
   String toString() => 'AppException(${message ?? ''})';
 }
 
-/// Sin conexión, timeout o fallo de transporte.
+/// No connection, timeout, or transport failure.
 final class NetworkException extends AppException {
   const NetworkException([super.message]);
 }
 
-/// Respuesta HTTP de error (distinta de 404) o payload inválido.
+/// HTTP error response (other than 404) or invalid payload.
 final class ServerException extends AppException {
   const ServerException({this.statusCode, String? message}) : super(message);
 

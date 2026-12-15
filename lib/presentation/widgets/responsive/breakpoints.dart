@@ -13,7 +13,7 @@ ScreenSize screenSizeFor(double width) {
   return ScreenSize.mobile;
 }
 
-/// Columnas de grilla: 2 (móvil), 3 (tablet), 4 (desktop), 5 (>= 1400).
+/// Grid columns: 2 (mobile), 3 (tablet), 4 (desktop), 5 (>= 1400).
 int gridColumnsFor(double width) {
   if (width >= 1400) return 5;
   if (width >= Breakpoints.desktop) return 4;

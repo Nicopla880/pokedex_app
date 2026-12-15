@@ -12,8 +12,8 @@ import 'package:pokedex_app/presentation/pokedex/cubit/pokedex_cubit.dart';
 
 final GetIt sl = GetIt.instance;
 
-/// Registra todas las dependencias. Singletons para infraestructura y
-/// repositorios; factories para los Cubits (uno por pantalla).
+/// Registers all dependencies. Singletons for infrastructure and
+/// repositories; factories for the Cubits (one per screen).
 Future<void> configureDependencies() async {
   await Hive.initFlutter();
   final box = await PokemonLocalDataSourceImpl.openBox();

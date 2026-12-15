@@ -23,7 +23,7 @@ class AppErrorView extends StatelessWidget {
             FilledButton.icon(
               onPressed: onRetry,
               icon: const Icon(Icons.refresh),
-              label: const Text('Reintentar'),
+              label: const Text('Retry'),
             ),
           ],
         ),

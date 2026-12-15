@@ -26,12 +26,12 @@ void main() {
     await dir.delete(recursive: true);
   });
 
-  test('devuelve null si no hay entrada', () async {
+  test('returns null if there is no entry', () async {
     expect(await dataSource.getPage(limit: 20, offset: 0), isNull);
     expect(await dataSource.getDetail(1), isNull);
   });
 
-  test('guarda y lee una página con la clave page_{limit}_{offset}', () async {
+  test('saves and reads a page with the key page_{limit}_{offset}', () async {
     await dataSource.cachePage(
       limit: 20,
       offset: 40,
@@ -45,13 +45,13 @@ void main() {
     expect(page?.count, 1302);
   });
 
-  test('guarda y lee un detalle con la clave detail_{id}', () async {
+  test('saves and reads a detail with the key detail_{id}', () async {
     await dataSource.cacheDetail(PokemonDetailModel.fromJson(detailJson));
     expect(box.containsKey('detail_25'), isTrue);
     expect((await dataSource.getDetail(25))?.name, 'pikachu');
   });
 
-  test('schemaVersion distinto descarta la entrada', () async {
+  test('different schemaVersion discards the entry', () async {
     await box.put(
       'detail_25',
       jsonEncode({'savedAt': 0, 'schemaVersion': 99, 'data': detailJson}),
@@ -60,8 +60,8 @@ void main() {
     expect(box.containsKey('detail_25'), isFalse);
   });
 
-  test('JSON corrupto se descarta', () async {
-    await box.put('detail_25', '{no es json');
+  test('corrupt JSON is discarded', () async {
+    await box.put('detail_25', '{not json');
     expect(await dataSource.getDetail(25), isNull);
     expect(box.containsKey('detail_25'), isFalse);
   });

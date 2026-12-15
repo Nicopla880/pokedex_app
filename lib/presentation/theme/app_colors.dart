@@ -25,7 +25,7 @@ abstract final class AppColors {
     'fairy': Color(0xFFD685AD),
   };
 
-  /// Color asociado a un tipo de Pokémon (gris si es desconocido).
+  /// Color associated with a Pokémon type (grey if unknown).
   static Color typeColor(String type) =>
       _types[type.toLowerCase()] ?? fallbackType;
 }

@@ -42,14 +42,14 @@ class PokedexView extends StatelessWidget {
                 return const AppLoader();
               case PokedexStatus.failure:
                 return AppErrorView(
-                  message: state.errorMessage ?? 'Ocurrió un error',
+                  message: state.errorMessage ?? 'Something went wrong',
                   onRetry: cubit.retry,
                 );
               case PokedexStatus.success:
               case PokedexStatus.loadingMore:
                 if (state.isEmpty) {
                   return const AppEmptyView(
-                    message: 'No se encontraron Pokémon',
+                    message: 'No Pokémon found',
                   );
                 }
                 return Column(

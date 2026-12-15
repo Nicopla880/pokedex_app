@@ -19,7 +19,7 @@ abstract interface class PokemonLocalDataSource {
   Future<void> cacheDetail(PokemonDetailModel detail);
 }
 
-/// Caché en una `Box<String>` con JSON versionado:
+/// Cache in a `Box<String>` with versioned JSON:
 /// `{savedAt: epochMs, schemaVersion: 1, data: {...}}`.
 class PokemonLocalDataSourceImpl implements PokemonLocalDataSource {
   PokemonLocalDataSourceImpl(this._box, {DateTime Function()? clock})
@@ -31,7 +31,7 @@ class PokemonLocalDataSourceImpl implements PokemonLocalDataSource {
   final Box<String> _box;
   final DateTime Function() _clock;
 
-  /// Abre la box. Hive debe estar inicializado (p. ej. `Hive.initFlutter()`).
+  /// Opens the box. Hive must be initialized (e.g. `Hive.initFlutter()`).
   static Future<Box<String>> openBox() => Hive.openBox<String>(boxName);
 
   static String pageKey(int limit, int offset) => 'page_${limit}_$offset';
@@ -75,13 +75,13 @@ class PokemonLocalDataSourceImpl implements PokemonLocalDataSource {
       } on FormatException {
         await _box.delete(key);
         return null;
-        // HiveError/TypeError son la señal real de fallo aquí.
+        // HiveError/TypeError are the real failure signal here.
         // ignore: avoid_catching_errors
       } on TypeError {
         await _box.delete(key);
         return null;
       }
-      // HiveError/TypeError son la señal real de fallo aquí.
+      // HiveError/TypeError are the real failure signal here.
       // ignore: avoid_catching_errors
     } on HiveError catch (e) {
       throw CacheException(e.message);
@@ -96,7 +96,7 @@ class PokemonLocalDataSourceImpl implements PokemonLocalDataSource {
     };
     try {
       await _box.put(key, jsonEncode(entry));
-      // HiveError/TypeError son la señal real de fallo aquí.
+      // HiveError/TypeError are the real failure signal here.
       // ignore: avoid_catching_errors
     } on HiveError catch (e) {
       throw CacheException(e.message);

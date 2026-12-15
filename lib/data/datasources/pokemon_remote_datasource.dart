@@ -38,12 +38,12 @@ class PokemonRemoteDataSourceImpl implements PokemonRemoteDataSource {
   T _parse<T>(T Function() parser) {
     try {
       return parser();
-      // TypeError es la señal de un payload con forma inesperada.
+      // TypeError signals a payload with an unexpected shape.
       // ignore: avoid_catching_errors
     } on TypeError catch (e) {
-      throw ServerException(message: 'Payload inválido: $e');
+      throw ServerException(message: 'Invalid payload: $e');
     } on FormatException catch (e) {
-      throw ServerException(message: 'Payload inválido: $e');
+      throw ServerException(message: 'Invalid payload: $e');
     }
   }
 }

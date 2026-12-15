@@ -4,8 +4,8 @@ abstract final class ApiConstants {
   static const connectTimeout = Duration(seconds: 10);
   static const receiveTimeout = Duration(seconds: 15);
 
-  /// El listado no trae imágenes: se construye la URL del sprite desde el id
-  /// (evita N requests extra al detalle).
+  /// The list endpoint has no images: the sprite URL is built from the id
+  /// (avoids N extra detail requests).
   static String spriteUrl(int id) =>
       'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/$id.png';
 }

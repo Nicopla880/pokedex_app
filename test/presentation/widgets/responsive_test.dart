@@ -22,7 +22,7 @@ void main() {
     return result;
   }
 
-  testWidgets('ResponsiveBuilder según ancho', (tester) async {
+  testWidgets('ResponsiveBuilder by width', (tester) async {
     expect(await sizeAt(tester, 400), ScreenSize.mobile);
     expect(await sizeAt(tester, 700), ScreenSize.tablet);
     expect(await sizeAt(tester, 1200), ScreenSize.desktop);

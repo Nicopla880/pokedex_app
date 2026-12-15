@@ -1,7 +1,7 @@
 import 'package:pokedex_app/data/models/pokemon_model.dart';
 import 'package:pokedex_app/domain/entities/pokemon_page.dart';
 
-/// Respuesta de `/pokemon?limit&offset`: `{count, next, results}`.
+/// Response of `/pokemon?limit&offset`: `{count, next, results}`.
 class PokemonPageModel {
   const PokemonPageModel({
     required this.count,

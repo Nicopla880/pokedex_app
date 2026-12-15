@@ -44,7 +44,7 @@ void main() {
 
   group('PokedexCubit', () {
     blocTest<PokedexCubit, PokedexState>(
-      'loadInitial exitoso',
+      'loadInitial succeeds',
       setUp: () => stub(right(_page([1, 2]))),
       build: () => PokedexCubit(useCase),
       act: (c) => c.loadInitial(),
@@ -56,7 +56,7 @@ void main() {
     );
 
     blocTest<PokedexCubit, PokedexState>(
-      'loadInitial con error',
+      'loadInitial with error',
       setUp: () => stub(left(const NetworkFailure())),
       build: () => PokedexCubit(useCase),
       act: (c) => c.loadInitial(),
@@ -64,13 +64,13 @@ void main() {
         const PokedexState(status: PokedexStatus.loading),
         const PokedexState(
           status: PokedexStatus.failure,
-          errorMessage: 'Sin conexión a internet',
+          errorMessage: 'No internet connection',
         ),
       ],
     );
 
     blocTest<PokedexCubit, PokedexState>(
-      'lista vacía es success con items vacíos',
+      'empty list is success with empty items',
       setUp: () => stub(right(_page([], hasMore: false))),
       build: () => PokedexCubit(useCase),
       act: (c) => c.loadInitial(),
@@ -81,7 +81,7 @@ void main() {
     );
 
     blocTest<PokedexCubit, PokedexState>(
-      'fromCache se propaga',
+      'fromCache propagates',
       setUp: () => stub(right(_page([1], fromCache: true))),
       build: () => PokedexCubit(useCase),
       act: (c) => c.loadInitial(),
@@ -89,7 +89,7 @@ void main() {
     );
 
     blocTest<PokedexCubit, PokedexState>(
-      'loadMore concatena y usa el offset siguiente',
+      'loadMore concatenates and uses the next offset',
       setUp: () {
         when(
           () => useCase(first),
@@ -114,7 +114,7 @@ void main() {
     );
 
     blocTest<PokedexCubit, PokedexState>(
-      'loadMore con hasMore=false no llama al use case',
+      'loadMore with hasMore=false does not call the use case',
       setUp: () => stub(right(_page([1], hasMore: false))),
       build: () => PokedexCubit(useCase),
       act: (c) async {
@@ -125,7 +125,7 @@ void main() {
     );
 
     blocTest<PokedexCubit, PokedexState>(
-      'loadMore fallido conserva items y expone error',
+      'failed loadMore keeps items and exposes error',
       setUp: () {
         when(
           () => useCase(first),
@@ -144,12 +144,12 @@ void main() {
       verify: (c) {
         expect(c.state.status, PokedexStatus.success);
         expect(c.state.items.length, 2);
-        expect(c.state.paginationError, 'Error del servidor');
+        expect(c.state.paginationError, 'Server error');
       },
     );
 
     blocTest<PokedexCubit, PokedexState>(
-      'retry tras fallo inicial recarga',
+      'retry after initial failure reloads',
       setUp: () {
         var calls = 0;
         when(() => useCase(any())).thenAnswer((_) async {
@@ -171,7 +171,7 @@ void main() {
     );
 
     blocTest<PokedexCubit, PokedexState>(
-      'retry tras fallo de paginación reintenta loadMore',
+      'retry after pagination failure retries loadMore',
       setUp: () {
         var calls = 0;
         when(() => useCase(any())).thenAnswer((_) async {
@@ -195,7 +195,7 @@ void main() {
     );
 
     blocTest<PokedexCubit, PokedexState>(
-      'no duplica items por id',
+      'does not duplicate items by id',
       setUp: () {
         var calls = 0;
         when(() => useCase(any())).thenAnswer((_) async {
@@ -212,7 +212,7 @@ void main() {
     );
 
     blocTest<PokedexCubit, PokedexState>(
-      'refresh reemplaza la lista sin pasar por loading',
+      'refresh replaces the list without going through loading',
       setUp: () => stub(right(_page([9]))),
       build: () => PokedexCubit(useCase),
       seed: () =>

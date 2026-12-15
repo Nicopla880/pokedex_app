@@ -50,13 +50,13 @@ void main() {
         DetailState(status: DetailStatus.loading),
         DetailState(
           status: DetailStatus.failure,
-          errorMessage: 'No encontrado',
+          errorMessage: 'Not found',
         ),
       ],
     );
 
     blocTest<DetailCubit, DetailState>(
-      'retry vuelve a cargar el mismo id',
+      'retry reloads the same id',
       setUp: () {
         var calls = 0;
         when(() => useCase(25)).thenAnswer((_) async {
@@ -76,7 +76,7 @@ void main() {
     );
 
     blocTest<DetailCubit, DetailState>(
-      'retry sin load previo no hace nada',
+      'retry without a previous load does nothing',
       build: () => DetailCubit(useCase),
       act: (c) => c.retry(),
       expect: () => <DetailState>[],

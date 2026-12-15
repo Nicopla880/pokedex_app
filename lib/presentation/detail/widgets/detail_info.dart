@@ -3,7 +3,7 @@ import 'package:pokedex_app/domain/entities/pokemon_detail.dart';
 import 'package:pokedex_app/presentation/theme/app_spacing.dart';
 import 'package:pokedex_app/presentation/widgets/widgets.dart';
 
-/// Altura/peso, habilidades y estadísticas base.
+/// Height/weight, abilities and base stats.
 class DetailInfo extends StatelessWidget {
   const DetailInfo({required this.detail, super.key});
 
@@ -19,20 +19,20 @@ class DetailInfo extends StatelessWidget {
           children: [
             Expanded(
               child: _Measure(
-                label: 'Altura',
+                label: 'Height',
                 value: '${detail.heightMeters.toStringAsFixed(1)} m',
               ),
             ),
             Expanded(
               child: _Measure(
-                label: 'Peso',
+                label: 'Weight',
                 value: '${detail.weightKg.toStringAsFixed(1)} kg',
               ),
             ),
           ],
         ),
         const SizedBox(height: AppSpacing.lg),
-        Text('Habilidades', style: theme.titleMedium),
+        Text('Abilities', style: theme.titleMedium),
         const SizedBox(height: AppSpacing.sm),
         Wrap(
           spacing: AppSpacing.sm,
@@ -40,7 +40,7 @@ class DetailInfo extends StatelessWidget {
           children: [for (final a in detail.abilities) Chip(label: Text(a))],
         ),
         const SizedBox(height: AppSpacing.lg),
-        Text('Estadísticas base', style: theme.titleMedium),
+        Text('Base stats', style: theme.titleMedium),
         const SizedBox(height: AppSpacing.sm),
         for (final s in detail.stats)
           Padding(

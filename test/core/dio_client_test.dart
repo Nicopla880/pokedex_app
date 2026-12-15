@@ -25,7 +25,7 @@ void main() {
     ).thenThrow(e);
   }
 
-  test('devuelve el mapa de la respuesta', () async {
+  test('returns the response map', () async {
     when(
       () => dio.get<Object?>(
         any(),
@@ -41,7 +41,7 @@ void main() {
     expect(await client.get('/pokemon'), {'ok': true});
   });
 
-  test('payload que no es un mapa lanza ServerException', () {
+  test('non-map payload throws ServerException', () {
     when(
       () => dio.get<Object?>(
         any(),
@@ -80,7 +80,7 @@ void main() {
     expect(client.get('/pokemon'), throwsA(isA<NotFoundException>()));
   });
 
-  test('500 -> ServerException con statusCode', () {
+  test('500 -> ServerException with statusCode', () {
     stubError(badResponse(500));
     expect(
       client.get('/pokemon'),

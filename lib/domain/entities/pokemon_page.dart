@@ -1,7 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:pokedex_app/domain/entities/pokemon.dart';
 
-/// Página de resultados del listado.
+/// Page of list results.
 class PokemonPage extends Equatable {
   const PokemonPage({
     required this.items,
@@ -16,7 +16,7 @@ class PokemonPage extends Equatable {
   final int offset;
   final bool hasMore;
 
-  /// true si los datos vienen de la caché local (modo offline).
+  /// true if the data comes from the local cache (offline mode).
   final bool fromCache;
 
   @override

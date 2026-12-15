@@ -21,7 +21,7 @@ class OfflineBanner extends StatelessWidget {
             const SizedBox(width: AppSpacing.sm),
             Flexible(
               child: Text(
-                'Estás viendo datos guardados (sin conexión)',
+                'Showing saved data (offline)',
                 style: TextStyle(color: scheme.onTertiaryContainer),
               ),
             ),

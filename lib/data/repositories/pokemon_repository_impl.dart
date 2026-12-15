@@ -8,7 +8,7 @@ import 'package:pokedex_app/domain/entities/pokemon_detail.dart';
 import 'package:pokedex_app/domain/entities/pokemon_page.dart';
 import 'package:pokedex_app/domain/repositories/pokemon_repository.dart';
 
-/// Network-first: remoto → caché; si el remoto falla por red/5xx usa caché.
+/// Network-first: remote → cache; if the remote fails due to network/5xx, falls back to cache.
 class PokemonRepositoryImpl implements PokemonRepository {
   const PokemonRepositoryImpl(this._remote, this._local);
 
@@ -63,12 +63,12 @@ class PokemonRepositoryImpl implements PokemonRepository {
     }
   }
 
-  /// Un fallo al guardar en caché no debe invalidar una respuesta remota ok.
+  /// A failure to save to the cache must not invalidate a successful remote response.
   Future<void> _tryCache(Future<void> Function() save) async {
     try {
       await save();
     } on CacheException {
-      // Ignorado a propósito.
+      // Intentionally ignored.
     }
   }
 

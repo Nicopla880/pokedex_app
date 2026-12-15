@@ -11,7 +11,7 @@ class PokedexApp extends StatefulWidget {
 }
 
 class _PokedexAppState extends State<PokedexApp> {
-  // El router se crea una sola vez para no perder la navegación en rebuilds.
+  // The router is created only once so navigation is not lost on rebuilds.
   final GoRouter _router = buildRouter();
 
   @override

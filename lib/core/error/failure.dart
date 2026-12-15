@@ -1,7 +1,7 @@
 import 'package:equatable/equatable.dart';
 
-/// Errores del dominio. La capa de presentación solo conoce estos tipos,
-/// nunca excepciones de Dio/Hive.
+/// Domain errors. The presentation layer only knows these types,
+/// never Dio/Hive exceptions.
 sealed class Failure extends Equatable {
   const Failure(this.message);
 
@@ -11,22 +11,22 @@ sealed class Failure extends Equatable {
   List<Object?> get props => [message];
 }
 
-/// Sin conexión o timeout y sin datos cacheados disponibles.
+/// No connection or timeout, and no cached data available.
 final class NetworkFailure extends Failure {
-  const NetworkFailure([super.message = 'Sin conexión a internet']);
+  const NetworkFailure([super.message = 'No internet connection']);
 }
 
-/// Respuesta inesperada del servidor (4xx/5xx o payload inválido).
+/// Unexpected server response (4xx/5xx or invalid payload).
 final class ServerFailure extends Failure {
-  const ServerFailure([super.message = 'Error del servidor']);
+  const ServerFailure([super.message = 'Server error']);
 }
 
-/// Recurso inexistente (404).
+/// Resource not found (404).
 final class NotFoundFailure extends Failure {
-  const NotFoundFailure([super.message = 'No encontrado']);
+  const NotFoundFailure([super.message = 'Not found']);
 }
 
-/// Error al leer/escribir la caché local.
+/// Error reading/writing the local cache.
 final class CacheFailure extends Failure {
-  const CacheFailure([super.message = 'Error de almacenamiento local']);
+  const CacheFailure([super.message = 'Local storage error']);
 }

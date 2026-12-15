@@ -6,7 +6,7 @@ import 'package:pokedex_app/presentation/detail/widgets/detail_info.dart';
 import 'package:pokedex_app/presentation/theme/app_spacing.dart';
 import 'package:pokedex_app/presentation/widgets/widgets.dart';
 
-/// Columna en mobile vertical; dos columnas en desktop o landscape ancho.
+/// Single column on portrait mobile; two columns on desktop or wide landscape.
 class DetailContent extends StatelessWidget {
   const DetailContent({required this.detail, super.key});
 

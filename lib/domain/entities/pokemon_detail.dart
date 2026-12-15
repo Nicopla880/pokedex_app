@@ -27,10 +27,10 @@ class PokemonDetail extends Equatable {
   final String name;
   final String imageUrl;
 
-  /// Altura en decímetros (tal cual la API).
+  /// Height in decimeters (as returned by the API).
   final int heightDm;
 
-  /// Peso en hectogramos (tal cual la API).
+  /// Weight in hectograms (as returned by the API).
   final int weightHg;
   final List<String> types;
   final List<String> abilities;

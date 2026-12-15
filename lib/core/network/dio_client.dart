@@ -5,7 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:pokedex_app/core/constants/api_constants.dart';
 import 'package:pokedex_app/core/error/exceptions.dart';
 
-/// Cliente HTTP que oculta Dio y expone solo excepciones tipadas propias.
+/// HTTP client that hides Dio and exposes only its own typed exceptions.
 class DioClient {
   DioClient({Dio? dio}) : _dio = dio ?? _buildDefault();
 
@@ -38,7 +38,7 @@ class DioClient {
       if (data is Map<String, dynamic>) return data;
       throw ServerException(
         statusCode: response.statusCode,
-        message: 'Respuesta con formato inesperado',
+        message: 'Response has an unexpected format',
       );
     } on DioException catch (e) {
       throw _translate(e);

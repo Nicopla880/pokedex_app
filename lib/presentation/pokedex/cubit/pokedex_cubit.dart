@@ -20,13 +20,13 @@ class PokedexCubit extends Cubit<PokedexState> {
     await _fetchFirstPage();
   }
 
-  /// Recarga desde cero sin mostrar el loader a pantalla completa.
+  /// Reloads from scratch without showing the full-screen loader.
   Future<void> refresh() async {
     if (_busy) return;
     await _fetchFirstPage(keepOnFailure: true);
   }
 
-  /// Reintenta la carga inicial o la paginación fallida.
+  /// Retries the initial load or the failed pagination.
   Future<void> retry() async {
     if (state.status == PokedexStatus.failure) {
       await loadInitial();

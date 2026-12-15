@@ -9,7 +9,7 @@ import '../../fixtures/pokemon_fixtures.dart';
 
 void main() {
   group('PokemonModel', () {
-    test('extrae el id de la url y arma el sprite', () {
+    test('extracts the id from the url and builds the sprite', () {
       final model = PokemonModel.fromJson(
         (pageJson['results'] as List<dynamic>).first as Map<String, dynamic>,
       );
@@ -17,7 +17,7 @@ void main() {
       expect(model.toEntity().imageUrl, ApiConstants.spriteUrl(1));
     });
 
-    test('idFromUrl soporta url sin barra final', () {
+    test('idFromUrl supports url without trailing slash', () {
       expect(PokemonModel.idFromUrl('https://x.co/api/v2/pokemon/25'), 25);
     });
   });
@@ -25,23 +25,23 @@ void main() {
   group('PokemonPageModel', () {
     final model = PokemonPageModel.fromJson(pageJson);
 
-    test('parsea count, next y results', () {
+    test('parses count, next and results', () {
       expect(model.count, 1302);
       expect(model.results.map((e) => e.name), ['bulbasaur', 'ivysaur']);
     });
 
-    test('hasMore verdadero si quedan items', () {
+    test('hasMore is true if items remain', () {
       final page = model.toEntity(offset: 0);
       expect(page.hasMore, isTrue);
       expect(page.items, hasLength(2));
       expect(page.fromCache, isFalse);
     });
 
-    test('hasMore falso en la última página', () {
+    test('hasMore is false on the last page', () {
       expect(model.toEntity(offset: 1300).hasMore, isFalse);
     });
 
-    test('toJson/fromJson es round-trip', () {
+    test('toJson/fromJson round-trips', () {
       final again = PokemonPageModel.fromJson(model.toJson());
       expect(again.toEntity(offset: 0), model.toEntity(offset: 0));
     });
@@ -50,7 +50,7 @@ void main() {
   group('PokemonDetailModel', () {
     final model = PokemonDetailModel.fromJson(detailJson);
 
-    test('parsea los campos del detalle', () {
+    test('parses the detail fields', () {
       final entity = model.toEntity();
       expect(entity.id, 25);
       expect(entity.types, ['electric']);
@@ -61,7 +61,7 @@ void main() {
       expect(entity.weightKg, 6);
     });
 
-    test('usa el sprite por defecto si no hay official-artwork', () {
+    test('uses the default sprite if there is no official-artwork', () {
       final json = Map<String, dynamic>.of(detailJson)
         ..['sprites'] = {'front_default': 'x', 'other': <String, dynamic>{}};
       expect(
@@ -70,12 +70,12 @@ void main() {
       );
     });
 
-    test('toJson/fromJson es round-trip', () {
+    test('toJson/fromJson round-trips', () {
       final again = PokemonDetailModel.fromJson(model.toJson());
       expect(again.toEntity(), model.toEntity());
     });
 
-    test('fromCache se propaga a la entidad', () {
+    test('fromCache propagates to the entity', () {
       expect(model.toEntity(fromCache: true).fromCache, isTrue);
     });
   });

@@ -6,7 +6,7 @@ import 'package:pokedex_app/presentation/widgets/widgets.dart';
 void main() {
   const pokemon = Pokemon(id: 25, name: 'pikachu', imageUrl: '');
 
-  testWidgets('muestra nombre capitalizado y número', (tester) async {
+  testWidgets('shows capitalized name and number', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
@@ -24,7 +24,7 @@ void main() {
     expect(find.byType(Hero), findsOneWidget);
   });
 
-  testWidgets('dispara onTap', (tester) async {
+  testWidgets('fires onTap', (tester) async {
     var taps = 0;
     await tester.pumpWidget(
       MaterialApp(

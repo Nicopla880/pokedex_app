@@ -5,8 +5,8 @@ import 'package:pokedex_app/presentation/pokedex/widgets/pagination_footer.dart'
 import 'package:pokedex_app/presentation/theme/app_spacing.dart';
 import 'package:pokedex_app/presentation/widgets/widgets.dart';
 
-/// Grilla con scroll infinito y pull-to-refresh. Solo maneja el
-/// ScrollController; la lógica de paginación vive en el cubit.
+/// Grid with infinite scroll and pull-to-refresh. Only manages the
+/// ScrollController; pagination logic lives in the cubit.
 class PokemonGrid extends StatefulWidget {
   const PokemonGrid({
     required this.state,

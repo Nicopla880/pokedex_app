@@ -28,7 +28,7 @@ class PaginationFooter extends StatelessWidget {
           children: [
             Text(error!, textAlign: TextAlign.center),
             const SizedBox(height: AppSpacing.sm),
-            OutlinedButton(onPressed: onRetry, child: const Text('Reintentar')),
+            OutlinedButton(onPressed: onRetry, child: const Text('Retry')),
           ],
         ),
       );

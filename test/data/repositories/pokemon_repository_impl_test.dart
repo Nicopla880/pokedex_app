@@ -56,7 +56,7 @@ void main() {
   ).thenAnswer((_) async => value);
 
   group('getPokemonPage', () {
-    test('online: devuelve remoto y guarda en caché', () async {
+    test('online: returns remote and saves to cache', () async {
       when(() => remote.getPokemonPage(limit: 2, offset: 0))
           .thenAnswer((_) async => page);
 
@@ -68,7 +68,7 @@ void main() {
       verify(() => local.cachePage(limit: 2, offset: 0, page: page)).called(1);
     });
 
-    test('un fallo al guardar caché no invalida la respuesta', () async {
+    test('a cache save failure does not invalidate the response', () async {
       when(() => remote.getPokemonPage(limit: 2, offset: 0))
           .thenAnswer((_) async => page);
       when(
@@ -85,7 +85,7 @@ void main() {
       );
     });
 
-    test('offline con caché: devuelve caché con fromCache true', () async {
+    test('offline with cache: returns cache with fromCache true', () async {
       stubRemotePage(const NetworkException());
       stubCachedPage(page);
 
@@ -97,7 +97,7 @@ void main() {
       );
     });
 
-    test('5xx con caché: usa caché', () async {
+    test('5xx with cache: uses cache', () async {
       stubRemotePage(const ServerException(statusCode: 503));
       stubCachedPage(page);
 
@@ -107,7 +107,7 @@ void main() {
       );
     });
 
-    test('offline sin caché: NetworkFailure', () async {
+    test('offline without cache: NetworkFailure', () async {
       stubRemotePage(const NetworkException());
       stubCachedPage(null);
 
@@ -116,7 +116,7 @@ void main() {
       expect(result, left<Failure, Object>(const NetworkFailure()));
     });
 
-    test('5xx sin caché: ServerFailure', () async {
+    test('5xx without cache: ServerFailure', () async {
       stubRemotePage(const ServerException(statusCode: 500));
       stubCachedPage(null);
 
@@ -125,7 +125,7 @@ void main() {
       expect(result, left<Failure, Object>(const ServerFailure()));
     });
 
-    test('4xx distinto de 404 no cae a caché', () async {
+    test('4xx other than 404 does not fall back to cache', () async {
       stubRemotePage(const ServerException(statusCode: 400));
       stubCachedPage(page);
 
@@ -142,7 +142,7 @@ void main() {
   });
 
   group('getPokemonDetail', () {
-    test('online: guarda en caché', () async {
+    test('online: saves to cache', () async {
       when(() => remote.getPokemonDetail(25)).thenAnswer((_) async => detail);
 
       final result = await repo.getPokemonDetail(25);
@@ -151,7 +151,7 @@ void main() {
       verify(() => local.cacheDetail(detail)).called(1);
     });
 
-    test('offline con caché: fromCache true', () async {
+    test('offline with cache: fromCache true', () async {
       when(() => remote.getPokemonDetail(25))
           .thenThrow(const NetworkException());
       when(() => local.getDetail(25)).thenAnswer((_) async => detail);
@@ -164,7 +164,7 @@ void main() {
       );
     });
 
-    test('offline sin caché: NetworkFailure', () async {
+    test('offline without cache: NetworkFailure', () async {
       when(() => remote.getPokemonDetail(25))
           .thenThrow(const NetworkException());
       when(() => local.getDetail(25)).thenAnswer((_) async => null);
@@ -175,7 +175,7 @@ void main() {
       );
     });
 
-    test('404: NotFoundFailure sin consultar caché', () async {
+    test('404: NotFoundFailure without checking cache', () async {
       when(() => remote.getPokemonDetail(9999))
           .thenThrow(const NotFoundException());
 

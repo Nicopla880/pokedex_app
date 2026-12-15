@@ -1,7 +1,7 @@
 import 'package:pokedex_app/core/constants/api_constants.dart';
 import 'package:pokedex_app/domain/entities/pokemon.dart';
 
-/// Ítem del listado: `{name, url}` donde url termina en `/pokemon/{id}/`.
+/// List item: `{name, url}` where url ends in `/pokemon/{id}/`.
 class PokemonModel {
   const PokemonModel({required this.id, required this.name, required this.url});
 

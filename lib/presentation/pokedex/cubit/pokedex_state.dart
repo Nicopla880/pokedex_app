@@ -18,10 +18,10 @@ class PokedexState extends Equatable {
   final bool hasMore;
   final bool fromCache;
 
-  /// Error de la carga inicial (status == failure).
+  /// Error from the initial load (status == failure).
   final String? errorMessage;
 
-  /// Error al paginar; la lista se conserva.
+  /// Pagination error; the list is preserved.
   final String? paginationError;
 
   bool get isEmpty => status == PokedexStatus.success && items.isEmpty;

@@ -1,6 +1,6 @@
 import 'package:equatable/equatable.dart';
 
-/// Ítem liviano del listado.
+/// Lightweight list item.
 class Pokemon extends Equatable {
   const Pokemon({required this.id, required this.name, required this.imageUrl});
 

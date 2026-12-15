@@ -45,12 +45,12 @@ class DetailView extends StatelessWidget {
                 return const AppLoader();
               case DetailStatus.failure:
                 return AppErrorView(
-                  message: state.errorMessage ?? 'Ocurrió un error',
+                  message: state.errorMessage ?? 'Something went wrong',
                   onRetry: context.read<DetailCubit>().retry,
                 );
               case DetailStatus.success:
                 if (detail == null) {
-                  return const AppEmptyView(message: 'Sin datos');
+                  return const AppEmptyView(message: 'No data');
                 }
                 return Column(
                   children: [

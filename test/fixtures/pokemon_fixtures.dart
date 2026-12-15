@@ -1,4 +1,4 @@
-/// JSON de ejemplo con la forma real de PokéAPI (recortado).
+/// Sample JSON with the real PokéAPI shape (trimmed).
 const pageJson = <String, dynamic>{
   'count': 1302,
   'next': 'https://pokeapi.co/api/v2/pokemon?offset=2&limit=2',

@@ -1,8 +1,8 @@
 import 'package:pokedex_app/core/constants/api_constants.dart';
 import 'package:pokedex_app/domain/entities/pokemon_detail.dart';
 
-/// Respuesta de `/pokemon/{id}`. `toJson` conserva la forma de la API para
-/// que `fromJson` sirva tanto para red como para caché.
+/// Response of `/pokemon/{id}`. `toJson` preserves the API shape so
+/// that `fromJson` works for both network and cache.
 class PokemonDetailModel {
   const PokemonDetailModel({
     required this.id,
