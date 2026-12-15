@@ -137,10 +137,4 @@ void main() {
     await tester.pump();
     verifyNever(() => cubit.loadMore());
   });
-
-  testWidgets('app bar refresh button calls refresh', (tester) async {
-    await pump(tester, success());
-    await tester.tap(find.byTooltip('Refresh'));
-    verify(() => cubit.refresh()).called(1);
-  });
 }

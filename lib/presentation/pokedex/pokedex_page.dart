@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -18,13 +16,6 @@ class PokedexPage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Pokédex'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            tooltip: 'Refresh',
-            onPressed: () => unawaited(context.read<PokedexCubit>().refresh()),
-          ),
-        ],
       ),
       body: SafeArea(
         child: BlocBuilder<PokedexCubit, PokedexState>(
