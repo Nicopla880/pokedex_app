@@ -31,7 +31,16 @@ class PokedexView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Pokédex')),
+      appBar: AppBar(
+        title: const Text('Pokédex'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh),
+            tooltip: 'Refresh',
+            onPressed: () => unawaited(context.read<PokedexCubit>().refresh()),
+          ),
+        ],
+      ),
       body: SafeArea(
         child: BlocBuilder<PokedexCubit, PokedexState>(
           builder: (context, state) {
@@ -48,9 +57,7 @@ class PokedexView extends StatelessWidget {
               case PokedexStatus.success:
               case PokedexStatus.loadingMore:
                 if (state.isEmpty) {
-                  return const AppEmptyView(
-                    message: 'No Pokémon found',
-                  );
+                  return const AppEmptyView(message: 'No Pokémon found');
                 }
                 return Column(
                   children: [

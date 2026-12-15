@@ -68,6 +68,21 @@ void main() {
       verify(() => local.cachePage(limit: 2, offset: 0, page: page)).called(1);
     });
 
+    test('hasMore is false when the API has no next page', () async {
+      const last = PokemonPageModel(count: 2, results: []);
+      final lastWithItems = PokemonPageModel(count: 2, results: page.results);
+      when(() => remote.getPokemonPage(limit: 2, offset: 0))
+          .thenAnswer((_) async => lastWithItems);
+      when(() => remote.getPokemonPage(limit: 2, offset: 2))
+          .thenAnswer((_) async => last);
+
+      final a = await repo.getPokemonPage(limit: 2, offset: 0);
+      final b = await repo.getPokemonPage(limit: 2, offset: 2);
+
+      expect(a.getOrElse((_) => throw StateError('left')).hasMore, isFalse);
+      expect(b.getOrElse((_) => throw StateError('left')).hasMore, isFalse);
+    });
+
     test('a cache save failure does not invalidate the response', () async {
       when(() => remote.getPokemonPage(limit: 2, offset: 0))
           .thenAnswer((_) async => page);

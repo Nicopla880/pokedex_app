@@ -37,8 +37,18 @@ void main() {
       expect(page.fromCache, isFalse);
     });
 
-    test('hasMore is false on the last page', () {
-      expect(model.toEntity(offset: 1300).hasMore, isFalse);
+    test('hasMore is false when next is null', () {
+      final last = PokemonPageModel(count: 1302, results: model.results);
+      expect(last.toEntity(offset: 1300).hasMore, isFalse);
+    });
+
+    test('hasMore is false on an empty page even if next is set', () {
+      const empty = PokemonPageModel(
+        count: 1302,
+        next: 'https://x.co/next',
+        results: [],
+      );
+      expect(empty.toEntity(offset: 0).hasMore, isFalse);
     });
 
     test('toJson/fromJson round-trips', () {

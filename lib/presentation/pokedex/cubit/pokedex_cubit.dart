@@ -4,45 +4,79 @@ import 'package:pokedex_app/domain/entities/pokemon.dart';
 import 'package:pokedex_app/domain/usecases/get_pokemon_page.dart';
 import 'package:pokedex_app/presentation/pokedex/cubit/pokedex_state.dart';
 
+enum _Request { initial, refresh, more }
+
 class PokedexCubit extends Cubit<PokedexState> {
   PokedexCubit(this._getPokemonPage) : super(const PokedexState());
 
   final GetPokemonPage _getPokemonPage;
   int _offset = 0;
 
-  bool get _busy =>
-      state.status == PokedexStatus.loading ||
-      state.status == PokedexStatus.loadingMore;
+  /// Monotonically increasing id; only the latest request may emit.
+  int _requestId = 0;
+  _Request? _inFlight;
+
+  /// Whether the last pagination error came from a failed refresh.
+  bool _failedRefresh = false;
+
+  bool _isStale(int id) => isClosed || id != _requestId;
 
   Future<void> loadInitial() async {
-    if (_busy) return;
+    if (_inFlight == _Request.initial || _inFlight == _Request.refresh) {
+      return;
+    }
+    final id = _begin(_Request.initial);
+    _failedRefresh = false;
     emit(const PokedexState(status: PokedexStatus.loading));
-    await _fetchFirstPage();
+    await _fetchFirstPage(id, keepOnFailure: false);
   }
 
   /// Reloads from scratch without showing the full-screen loader.
+  ///
+  /// Supersedes an in-flight [loadMore]; ignored while another initial load
+  /// or refresh is running.
   Future<void> refresh() async {
-    if (_busy) return;
-    await _fetchFirstPage(keepOnFailure: true);
+    if (_inFlight == _Request.initial || _inFlight == _Request.refresh) {
+      return;
+    }
+    final id = _begin(_Request.refresh);
+    await _fetchFirstPage(id, keepOnFailure: true);
   }
 
-  /// Retries the initial load or the failed pagination.
+  /// Retries the initial load, the failed refresh or the failed pagination.
   Future<void> retry() async {
     if (state.status == PokedexStatus.failure) {
       await loadInitial();
+    } else if (_failedRefresh) {
+      await refresh();
     } else {
-      await loadMore();
+      await _loadMore(isRetry: true);
     }
   }
 
-  Future<void> loadMore() async {
-    if (_busy || !state.hasMore || state.status != PokedexStatus.success) {
+  /// Ignored while a request is in flight or after a pagination error
+  /// (only [retry] clears the error).
+  Future<void> loadMore() => _loadMore(isRetry: false);
+
+  int _begin(_Request kind) {
+    _inFlight = kind;
+    return ++_requestId;
+  }
+
+  Future<void> _loadMore({required bool isRetry}) async {
+    if (_inFlight != null ||
+        !state.hasMore ||
+        state.status != PokedexStatus.success ||
+        (!isRetry && state.paginationError != null)) {
       return;
     }
-    emit(state.copyWith(status: PokedexStatus.loadingMore));
+    final id = _begin(_Request.more);
+    emit(state.copyWith(status: PokedexStatus.loadingMore, clearErrors: true));
     final result = await _getPokemonPage(
       GetPokemonPageParams(limit: ApiConstants.pageSize, offset: _offset),
     );
+    if (_isStale(id)) return;
+    _inFlight = null;
     result.fold(
       (failure) => emit(
         state.copyWith(
@@ -57,7 +91,7 @@ class PokedexCubit extends Cubit<PokedexState> {
             status: PokedexStatus.success,
             items: _merge(state.items, page.items),
             hasMore: page.hasMore,
-            fromCache: page.fromCache,
+            fromCache: state.fromCache || page.fromCache,
             clearErrors: true,
           ),
         );
@@ -65,14 +99,22 @@ class PokedexCubit extends Cubit<PokedexState> {
     );
   }
 
-  Future<void> _fetchFirstPage({bool keepOnFailure = false}) async {
+  Future<void> _fetchFirstPage(int id, {required bool keepOnFailure}) async {
     final result = await _getPokemonPage(
       const GetPokemonPageParams(limit: ApiConstants.pageSize, offset: 0),
     );
+    if (_isStale(id)) return;
+    _inFlight = null;
     result.fold(
       (failure) {
         if (keepOnFailure && state.items.isNotEmpty) {
-          emit(state.copyWith(paginationError: failure.message));
+          _failedRefresh = true;
+          emit(
+            state.copyWith(
+              status: PokedexStatus.success,
+              paginationError: failure.message,
+            ),
+          );
         } else {
           emit(
             PokedexState(
@@ -83,6 +125,7 @@ class PokedexCubit extends Cubit<PokedexState> {
         }
       },
       (page) {
+        _failedRefresh = false;
         _offset = page.offset + page.items.length;
         emit(
           PokedexState(

@@ -35,7 +35,7 @@ class PokemonPageModel {
         items: results.map((e) => e.toEntity()).toList(),
         total: count,
         offset: offset,
-        hasMore: offset + results.length < count,
+        hasMore: next != null && results.isNotEmpty,
         fromCache: fromCache,
       );
 }
