@@ -22,6 +22,10 @@ abstract interface class PokemonLocalDataSource {
   Future<PokemonDetailModel?> getDetail(int id);
 
   Future<void> cacheDetail(PokemonDetailModel detail);
+
+  Future<PokemonPageModel?> getIndex();
+
+  Future<void> cacheIndex(PokemonPageModel index);
 }
 
 /// Cache in a `Box<String>` with versioned JSON:
@@ -43,6 +47,7 @@ class PokemonLocalDataSourceImpl implements PokemonLocalDataSource {
 
   static String pageKey(int limit, int offset) => 'page_${limit}_$offset';
   static String detailKey(int id) => 'detail_$id';
+  static const indexKey = 'pokemon_index';
 
   @override
   Future<PokemonPageModel?> getPage({
@@ -64,6 +69,14 @@ class PokemonLocalDataSourceImpl implements PokemonLocalDataSource {
   @override
   Future<void> cacheDetail(PokemonDetailModel detail) =>
       _write(detailKey(detail.id), detail.toJson());
+
+  @override
+  Future<PokemonPageModel?> getIndex() =>
+      _read(indexKey, PokemonPageModel.fromJson);
+
+  @override
+  Future<void> cacheIndex(PokemonPageModel index) =>
+      _write(indexKey, index.toJson());
 
   Future<T?> _read<T>(
     String key,

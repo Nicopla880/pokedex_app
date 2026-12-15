@@ -1,3 +1,4 @@
+import 'package:pokedex_app/core/constants/api_constants.dart';
 import 'package:pokedex_app/core/error/exceptions.dart';
 import 'package:pokedex_app/core/network/api_client.dart';
 import 'package:pokedex_app/data/models/pokemon_detail_model.dart';
@@ -10,6 +11,9 @@ abstract interface class PokemonRemoteDataSource {
   });
 
   Future<PokemonDetailModel> getPokemonDetail(int id);
+
+  /// Every `{name, url}` entry in a single request.
+  Future<PokemonPageModel> getPokemonIndex();
 }
 
 /// Remote data source. Transport errors arrive already translated to
@@ -37,6 +41,15 @@ class PokemonRemoteDataSourceImpl implements PokemonRemoteDataSource {
   Future<PokemonDetailModel> getPokemonDetail(int id) async {
     final json = await _client.get('/pokemon/$id');
     return _parse<PokemonDetailModel>(() => PokemonDetailModel.fromJson(json));
+  }
+
+  @override
+  Future<PokemonPageModel> getPokemonIndex() async {
+    final json = await _client.get(
+      '/pokemon',
+      queryParameters: {'limit': ApiConstants.indexLimit, 'offset': 0},
+    );
+    return _parse<PokemonPageModel>(() => PokemonPageModel.fromJson(json));
   }
 
   T _parse<T>(T Function() parser) {

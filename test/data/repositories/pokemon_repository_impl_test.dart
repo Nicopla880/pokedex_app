@@ -1,13 +1,16 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:pokedex_app/core/constants/api_constants.dart';
 import 'package:pokedex_app/core/error/exceptions.dart';
 import 'package:pokedex_app/core/error/failure.dart';
+import 'package:pokedex_app/core/usecase/usecase.dart';
 import 'package:pokedex_app/data/datasources/pokemon_local_datasource.dart';
 import 'package:pokedex_app/data/datasources/pokemon_remote_datasource.dart';
 import 'package:pokedex_app/data/models/pokemon_detail_model.dart';
 import 'package:pokedex_app/data/models/pokemon_page_model.dart';
 import 'package:pokedex_app/data/repositories/pokemon_repository_impl.dart';
+import 'package:pokedex_app/domain/entities/pokemon.dart';
 
 import '../../fixtures/pokemon_fixtures.dart';
 
@@ -25,6 +28,7 @@ void main() {
   setUpAll(() {
     registerFallbackValue(page);
     registerFallbackValue(detail);
+    registerFallbackValue(PokemonPageModel.fromJson(indexJson));
   });
 
   setUp(() {
@@ -39,6 +43,7 @@ void main() {
       ),
     ).thenAnswer((_) async {});
     when(() => local.cacheDetail(any())).thenAnswer((_) async {});
+    when(() => local.cacheIndex(any())).thenAnswer((_) async {});
   });
 
   void stubRemotePage(Object error) => when(
@@ -239,6 +244,115 @@ void main() {
         left<Failure, Object>(const NotFoundFailure()),
       );
       verifyNever(() => local.getDetail(any()));
+    });
+  });
+
+  group('getPokemonIndex', () {
+    final index = PokemonPageModel.fromJson(indexJson);
+
+    List<int> ids(Result<List<Pokemon>> r) =>
+        r.getOrElse((_) => throw StateError('left')).map((e) => e.id).toList();
+
+    test('online: returns entities and caches the index', () async {
+      when(() => remote.getPokemonIndex()).thenAnswer((_) async => index);
+
+      final result = await repo.getPokemonIndex();
+
+      expect(ids(result), [1, 25, 26]);
+      final first = result.getOrElse((_) => []).first;
+      expect(first.imageUrl, ApiConstants.spriteUrl(1));
+      verify(() => local.cacheIndex(index)).called(1);
+    });
+
+    test('memo: a second call does not hit remote or cache', () async {
+      when(() => remote.getPokemonIndex()).thenAnswer((_) async => index);
+
+      await repo.getPokemonIndex();
+      final again = await repo.getPokemonIndex();
+
+      expect(ids(again), [1, 25, 26]);
+      verify(() => remote.getPokemonIndex()).called(1);
+      verifyNever(() => local.getIndex());
+    });
+
+    test('concurrent calls share one request', () async {
+      when(() => remote.getPokemonIndex()).thenAnswer((_) async => index);
+
+      await Future.wait([repo.getPokemonIndex(), repo.getPokemonIndex()]);
+
+      verify(() => remote.getPokemonIndex()).called(1);
+    });
+
+    test('a failure is not memoized', () async {
+      when(() => remote.getPokemonIndex()).thenThrow(const NetworkException());
+      when(() => local.getIndex()).thenAnswer((_) async => null);
+      expect((await repo.getPokemonIndex()).isLeft(), isTrue);
+
+      when(() => remote.getPokemonIndex()).thenAnswer((_) async => index);
+      expect(ids(await repo.getPokemonIndex()), [1, 25, 26]);
+    });
+
+    test('offline: falls back to the cache', () async {
+      when(() => remote.getPokemonIndex()).thenThrow(const NetworkException());
+      when(() => local.getIndex()).thenAnswer((_) async => index);
+
+      expect(ids(await repo.getPokemonIndex()), [1, 25, 26]);
+    });
+
+    test('transient server errors fall back to the cache', () async {
+      for (final status in [null, 408, 429, 500, 503]) {
+        final r = PokemonRepositoryImpl(remote, local);
+        when(() => remote.getPokemonIndex())
+            .thenThrow(ServerException(statusCode: status));
+        when(() => local.getIndex()).thenAnswer((_) async => index);
+
+        expect(ids(await r.getPokemonIndex()), [1, 25, 26], reason: '$status');
+      }
+    });
+
+    test('offline without cache: NetworkFailure', () async {
+      when(() => remote.getPokemonIndex()).thenThrow(const NetworkException());
+      when(() => local.getIndex()).thenAnswer((_) async => null);
+
+      expect(
+        await repo.getPokemonIndex(),
+        left<Failure, List<Pokemon>>(const NetworkFailure()),
+      );
+    });
+
+    test('unreadable cache keeps the original failure', () async {
+      when(() => remote.getPokemonIndex()).thenThrow(const NetworkException());
+      when(() => local.getIndex()).thenThrow(const CacheException());
+
+      expect(
+        await repo.getPokemonIndex(),
+        left<Failure, List<Pokemon>>(const NetworkFailure()),
+      );
+    });
+
+    test('404 and other 4xx do not fall back', () async {
+      when(() => local.getIndex()).thenAnswer((_) async => index);
+
+      when(() => remote.getPokemonIndex()).thenThrow(const NotFoundException());
+      expect(
+        await repo.getPokemonIndex(),
+        left<Failure, List<Pokemon>>(const NotFoundFailure()),
+      );
+
+      when(() => remote.getPokemonIndex())
+          .thenThrow(const ServerException(statusCode: 403));
+      expect(
+        await repo.getPokemonIndex(),
+        left<Failure, List<Pokemon>>(const ServerFailure()),
+      );
+      verifyNever(() => local.getIndex());
+    });
+
+    test('cache write failure does not break a remote success', () async {
+      when(() => remote.getPokemonIndex()).thenAnswer((_) async => index);
+      when(() => local.cacheIndex(any())).thenThrow(const CacheException());
+
+      expect(ids(await repo.getPokemonIndex()), [1, 25, 26]);
     });
   });
 }

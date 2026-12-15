@@ -6,13 +6,16 @@ import 'package:pokedex_app/core/usecase/usecase.dart';
 import 'package:pokedex_app/data/datasources/pokemon_local_datasource.dart';
 import 'package:pokedex_app/data/datasources/pokemon_remote_datasource.dart';
 import 'package:pokedex_app/data/repositories/pokemon_repository_impl.dart';
+import 'package:pokedex_app/domain/entities/pokemon.dart';
 import 'package:pokedex_app/domain/entities/pokemon_detail.dart';
 import 'package:pokedex_app/domain/entities/pokemon_page.dart';
 import 'package:pokedex_app/domain/repositories/pokemon_repository.dart';
 import 'package:pokedex_app/domain/usecases/get_pokemon_detail.dart';
 import 'package:pokedex_app/domain/usecases/get_pokemon_page.dart';
+import 'package:pokedex_app/domain/usecases/search_pokemon.dart';
 import 'package:pokedex_app/presentation/detail/cubit/detail_cubit.dart';
 import 'package:pokedex_app/presentation/pokedex/cubit/pokedex_cubit.dart';
+import 'package:pokedex_app/presentation/search/cubit/search_cubit.dart';
 
 final GetIt sl = GetIt.instance;
 
@@ -43,9 +46,13 @@ Future<void> configureDependencies() async {
     ..registerLazySingleton<UseCase<PokemonDetail, int>>(
       () => GetPokemonDetail(sl()),
     )
+    ..registerLazySingleton<UseCase<List<Pokemon>, String>>(
+      () => SearchPokemon(sl()),
+    )
     // Presentation
     ..registerFactory(() => PokedexCubit(sl()))
-    ..registerFactory(() => DetailCubit(sl()));
+    ..registerFactory(() => DetailCubit(sl()))
+    ..registerFactory(() => SearchCubit(sl()));
 }
 
 /// Opens the cache box. A corrupted box is only a cache, so on failure it is

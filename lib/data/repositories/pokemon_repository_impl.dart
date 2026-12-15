@@ -4,6 +4,8 @@ import 'package:pokedex_app/core/error/failure.dart';
 import 'package:pokedex_app/core/usecase/usecase.dart';
 import 'package:pokedex_app/data/datasources/pokemon_local_datasource.dart';
 import 'package:pokedex_app/data/datasources/pokemon_remote_datasource.dart';
+import 'package:pokedex_app/data/models/pokemon_page_model.dart';
+import 'package:pokedex_app/domain/entities/pokemon.dart';
 import 'package:pokedex_app/domain/entities/pokemon_detail.dart';
 import 'package:pokedex_app/domain/entities/pokemon_page.dart';
 import 'package:pokedex_app/domain/repositories/pokemon_repository.dart';
@@ -14,10 +16,18 @@ import 'package:pokedex_app/domain/repositories/pokemon_repository.dart';
 /// by the data sources (already translated from Dio by `DioClient`) to
 /// `Failure`s. It falls back to the cache on transient errors only.
 class PokemonRepositoryImpl implements PokemonRepository {
-  const PokemonRepositoryImpl(this._remote, this._local);
+  PokemonRepositoryImpl(this._remote, this._local);
 
   final PokemonRemoteDataSource _remote;
   final PokemonLocalDataSource _local;
+
+  /// In-memory memo of the index, set after the first successful result
+  /// (remote or cache). The index is effectively static during a session, so
+  /// later calls return it immediately without touching network or disk.
+  List<Pokemon>? _indexMemo;
+
+  /// Shares one request between concurrent callers.
+  Future<Result<List<Pokemon>>>? _indexInFlight;
 
   @override
   Future<Result<PokemonPage>> getPokemonPage({
@@ -47,6 +57,34 @@ class PokemonRepositoryImpl implements PokemonRepository {
     readCache: () async =>
         (await _local.getDetail(id))?.toEntity(fromCache: true),
   );
+
+  @override
+  Future<Result<List<Pokemon>>> getPokemonIndex() {
+    final memo = _indexMemo;
+    if (memo != null) return Future.value(right(memo));
+    return _indexInFlight ??= _loadIndex().whenComplete(
+      () => _indexInFlight = null,
+    );
+  }
+
+  Future<Result<List<Pokemon>>> _loadIndex() async {
+    final result = await _networkFirst<List<Pokemon>>(
+      fetch: () async {
+        final model = await _remote.getPokemonIndex();
+        await _tryCache(() => _local.cacheIndex(model));
+        return _toEntities(model);
+      },
+      readCache: () async {
+        final model = await _local.getIndex();
+        return model == null ? null : _toEntities(model);
+      },
+    );
+    result.map((index) => _indexMemo = index);
+    return result;
+  }
+
+  List<Pokemon> _toEntities(PokemonPageModel model) =>
+      List.unmodifiable(model.results.map((e) => e.toEntity()));
 
   Future<Result<T>> _networkFirst<T>({
     required Future<T> Function() fetch,

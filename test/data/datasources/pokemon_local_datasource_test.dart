@@ -65,4 +65,36 @@ void main() {
     expect(await dataSource.getDetail(25), isNull);
     expect(box.containsKey('detail_25'), isFalse);
   });
+
+  group('index', () {
+    test('returns null if there is no entry', () async {
+      expect(await dataSource.getIndex(), isNull);
+    });
+
+    test('saves and reads the index with the versioned envelope', () async {
+      await dataSource.cacheIndex(PokemonPageModel.fromJson(indexJson));
+      expect(box.containsKey('pokemon_index'), isTrue);
+      final entry =
+          jsonDecode(box.get('pokemon_index')!) as Map<String, dynamic>;
+      expect(entry['schemaVersion'], 1);
+      expect(entry['savedAt'], isA<int>());
+      final index = await dataSource.getIndex();
+      expect(index?.results.map((e) => e.id), [1, 25, 26]);
+    });
+
+    test('different schemaVersion discards the entry', () async {
+      await box.put(
+        'pokemon_index',
+        jsonEncode({'savedAt': 0, 'schemaVersion': 99, 'data': indexJson}),
+      );
+      expect(await dataSource.getIndex(), isNull);
+      expect(box.containsKey('pokemon_index'), isFalse);
+    });
+
+    test('corrupt JSON is discarded', () async {
+      await box.put('pokemon_index', 'nope');
+      expect(await dataSource.getIndex(), isNull);
+      expect(box.containsKey('pokemon_index'), isFalse);
+    });
+  });
 }

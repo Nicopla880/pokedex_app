@@ -1,6 +1,9 @@
 abstract final class ApiConstants {
   static const baseUrl = 'https://pokeapi.co/api/v2';
   static const pageSize = 20;
+
+  /// Large enough to fetch the whole index (~1300 entries) in one request.
+  static const indexLimit = 100000;
   static const connectTimeout = Duration(seconds: 10);
   static const receiveTimeout = Duration(seconds: 15);
 

@@ -59,3 +59,15 @@ const detailJson = <String, dynamic>{
     },
   },
 };
+
+/// Response of `/pokemon?limit=100000&offset=0` (trimmed).
+const indexJson = <String, dynamic>{
+  'count': 3,
+  'next': null,
+  'previous': null,
+  'results': [
+    {'name': 'bulbasaur', 'url': 'https://pokeapi.co/api/v2/pokemon/1/'},
+    {'name': 'pikachu', 'url': 'https://pokeapi.co/api/v2/pokemon/25/'},
+    {'name': 'raichu', 'url': 'https://pokeapi.co/api/v2/pokemon/26/'},
+  ],
+};
