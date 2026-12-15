@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
@@ -48,10 +50,7 @@ void main() {
       act: (c) => c.load(25),
       expect: () => const [
         DetailState(status: DetailStatus.loading),
-        DetailState(
-          status: DetailStatus.failure,
-          errorMessage: 'Not found',
-        ),
+        DetailState(status: DetailStatus.failure, errorMessage: 'Not found'),
       ],
     );
 
@@ -74,6 +73,37 @@ void main() {
         verify(() => useCase(25)).called(2);
       },
     );
+
+    test(
+      'closing while pending then completing does not throw or emit',
+      () async {
+        final completer = Completer<Either<Failure, PokemonDetail>>();
+        when(() => useCase(25)).thenAnswer((_) => completer.future);
+        final cubit = DetailCubit(useCase);
+        final emitted = <DetailState>[];
+        final sub = cubit.stream.listen(emitted.add);
+
+        final pending = cubit.load(25);
+        await Future<void>.delayed(Duration.zero);
+        await cubit.close();
+        completer.complete(right(_detail));
+
+        await expectLater(pending, completes);
+        await sub.cancel();
+        expect(emitted, const [DetailState(status: DetailStatus.loading)]);
+      },
+    );
+
+    test('title shows capitalized name when loaded, number otherwise', () {
+      expect(const DetailState().title(25), '#025');
+      expect(
+        const DetailState(
+          status: DetailStatus.success,
+          detail: _detail,
+        ).title(25),
+        'Pikachu',
+      );
+    });
 
     blocTest<DetailCubit, DetailState>(
       'retry without a previous load does nothing',

@@ -12,6 +12,7 @@ class DetailCubit extends Cubit<DetailState> {
     _id = id;
     emit(const DetailState(status: DetailStatus.loading));
     final result = await _getPokemonDetail(id);
+    if (isClosed) return;
     result.fold(
       (failure) => emit(
         DetailState(

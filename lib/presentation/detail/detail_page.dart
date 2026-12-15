@@ -2,10 +2,12 @@ import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pokedex_app/presentation/detail/cubit/detail_cubit.dart';
 import 'package:pokedex_app/presentation/detail/cubit/detail_state.dart';
 import 'package:pokedex_app/presentation/detail/widgets/detail_content.dart';
+import 'package:pokedex_app/presentation/router/app_router.dart';
 import 'package:pokedex_app/presentation/widgets/widgets.dart';
 
 class DetailPage extends StatelessWidget {
@@ -34,7 +36,15 @@ class DetailView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text('#$id')),
+      appBar: AppBar(
+        leading: BackButton(
+          onPressed: () =>
+              context.canPop() ? context.pop() : context.go(AppRoutes.home),
+        ),
+        title: BlocBuilder<DetailCubit, DetailState>(
+          builder: (context, state) => Text(state.title(id)),
+        ),
+      ),
       body: SafeArea(
         child: BlocBuilder<DetailCubit, DetailState>(
           builder: (context, state) {

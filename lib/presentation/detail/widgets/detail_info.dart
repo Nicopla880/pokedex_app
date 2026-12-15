@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:pokedex_app/domain/entities/pokemon_detail.dart';
+import 'package:pokedex_app/presentation/detail/detail_formatters.dart';
 import 'package:pokedex_app/presentation/theme/app_spacing.dart';
 import 'package:pokedex_app/presentation/widgets/widgets.dart';
 
@@ -45,7 +46,7 @@ class DetailInfo extends StatelessWidget {
         for (final s in detail.stats)
           Padding(
             padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-            child: StatBar(label: s.name, value: s.value),
+            child: StatBar(label: formatStatLabel(s.name), value: s.value),
           ),
       ],
     );
