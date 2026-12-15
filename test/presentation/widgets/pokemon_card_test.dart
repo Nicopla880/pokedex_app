@@ -44,7 +44,7 @@ void main() {
     expect(taps, 1);
   });
 
-  testWidgets('does not overflow in the grid at text scale 2.0', (
+  testWidgets('grid cards do not overflow with FixedTextScale at OS 2.0', (
     tester,
   ) async {
     for (final width in [360.0, 800.0, 1400.0]) {
@@ -55,30 +55,32 @@ void main() {
         MaterialApp(
           home: MediaQuery(
             data: const MediaQueryData(textScaler: TextScaler.linear(2)),
-            child: Scaffold(
-              body: PokemonGrid(
-                state: const PokedexState(
-                  status: PokedexStatus.success,
-                  items: [
-                    Pokemon(
-                      id: 1,
-                      name: 'bulbasaur-with-a-very-long-name',
-                      imageUrl: '',
-                    ),
-                    pokemon,
-                  ],
-                  hasMore: false,
+            child: FixedTextScale(
+              child: Scaffold(
+                body: PokemonGrid(
+                  state: const PokedexState(
+                    status: PokedexStatus.success,
+                    items: [
+                      Pokemon(
+                        id: 1,
+                        name: 'bulbasaur-with-a-very-long-name',
+                        imageUrl: '',
+                      ),
+                      pokemon,
+                    ],
+                    hasMore: false,
+                  ),
+                  onLoadMore: () {},
+                  onRefresh: () async {},
+                  onRetry: () {},
+                  onTap: (_) {},
                 ),
-                onLoadMore: () {},
-                onRefresh: () async {},
-                onRetry: () {},
-                onTap: (_) {},
               ),
             ),
           ),
         ),
       );
-      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
       expect(find.byType(PokemonCard), findsNWidgets(2));
       expect(tester.takeException(), isNull);
     }

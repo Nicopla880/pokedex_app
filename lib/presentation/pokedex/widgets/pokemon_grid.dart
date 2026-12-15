@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:pokedex_app/domain/entities/pokemon.dart';
 import 'package:pokedex_app/presentation/pokedex/cubit/pokedex_state.dart';
+import 'package:pokedex_app/presentation/pokedex/widgets/grid_entry_animation.dart';
 import 'package:pokedex_app/presentation/pokedex/widgets/load_more_trigger.dart';
 import 'package:pokedex_app/presentation/pokedex/widgets/pagination_footer.dart';
-import 'package:pokedex_app/presentation/theme/app_spacing.dart';
 import 'package:pokedex_app/presentation/widgets/widgets.dart';
 
 /// Grid with infinite scroll and pull-to-refresh. Only manages the
@@ -29,13 +29,11 @@ class PokemonGrid extends StatefulWidget {
 }
 
 class _PokemonGridState extends State<PokemonGrid> {
-  static const _maxContentWidth = 1200.0;
+  /// Ids already shown; their entry animation never plays again.
+  final _seenIds = <int>{};
 
-  // Image area plus fixed chrome (padding and gap) of a card.
-  static const _cardImageExtent = 150.0;
-  static const _cardChromeExtent = 24.0;
-  // Height of the two text lines at the default text scale.
-  static const _cardTextExtent = 48.0;
+  /// Index of the first item of the most recently added batch.
+  int _batchStart = 0;
 
   final _controller = ScrollController();
   final _trigger = const LoadMoreTrigger();
@@ -50,6 +48,8 @@ class _PokemonGridState extends State<PokemonGrid> {
   @override
   void didUpdateWidget(PokemonGrid oldWidget) {
     super.didUpdateWidget(oldWidget);
+    final oldCount = oldWidget.state.items.length;
+    if (widget.state.items.length > oldCount) _batchStart = oldCount;
     if (oldWidget.state != widget.state) _scheduleCheck();
   }
 
@@ -87,23 +87,17 @@ class _PokemonGridState extends State<PokemonGrid> {
     return false;
   }
 
-  /// Fixed card height; only the text part grows with the text scale so the
-  /// card never overflows with large accessibility fonts.
-  double _cardExtent(BuildContext context) =>
-      _cardImageExtent +
-      _cardChromeExtent +
-      MediaQuery.textScalerOf(context).scale(_cardTextExtent);
-
   @override
   Widget build(BuildContext context) {
     return ResponsiveBuilder(
       builder: (context, size) {
-        final isMobile = size == ScreenSize.mobile;
-        final padding = isMobile ? AppSpacing.md : AppSpacing.lg;
+        final padding = PokemonGridLayout.paddingFor(size);
         return Align(
           alignment: Alignment.topCenter,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: _maxContentWidth),
+            constraints: const BoxConstraints(
+              maxWidth: PokemonGridLayout.maxContentWidth,
+            ),
             child: ScrollFade(
               child: NotificationListener<ScrollMetricsNotification>(
                 onNotification: _onMetrics,
@@ -119,19 +113,21 @@ class _PokemonGridState extends State<PokemonGrid> {
                           SliverPadding(
                             padding: EdgeInsets.all(padding),
                             sliver: SliverGrid.builder(
-                              gridDelegate:
-                                  SliverGridDelegateWithFixedCrossAxisCount(
-                                    crossAxisCount: columns,
-                                    mainAxisSpacing: padding,
-                                    crossAxisSpacing: padding,
-                                    mainAxisExtent: _cardExtent(context),
-                                  ),
+                              gridDelegate: PokemonGridLayout.delegate(
+                                columns: columns,
+                                padding: padding,
+                              ),
                               itemCount: widget.state.items.length,
                               itemBuilder: (context, index) {
                                 final pokemon = widget.state.items[index];
-                                return PokemonCard(
-                                  pokemon: pokemon,
-                                  onTap: () => widget.onTap(pokemon),
+                                return GridEntryAnimation(
+                                  key: ValueKey('grid-entry-${pokemon.id}'),
+                                  position: index - _batchStart,
+                                  claim: () => _seenIds.add(pokemon.id),
+                                  child: PokemonCard(
+                                    pokemon: pokemon,
+                                    onTap: () => widget.onTap(pokemon),
+                                  ),
                                 );
                               },
                             ),

@@ -43,6 +43,7 @@ dependencies:
   hive_ce: ^2.25.0
   hive_ce_flutter: ^2.6.2
   material_ui: ^1.14.0
+  shimmer: ^4.0.0
 
 dev_dependencies:
   bloc_test: ^10.0.1

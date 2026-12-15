@@ -22,7 +22,7 @@ class PokedexPage extends StatelessWidget {
             switch (state.status) {
               case PokedexStatus.initial:
               case PokedexStatus.loading:
-                return const AppLoader();
+                return const PokemonGridSkeleton();
               case PokedexStatus.failure:
                 return AppErrorView(
                   message: state.errorMessage ?? 'Something went wrong',

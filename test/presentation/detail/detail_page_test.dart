@@ -7,6 +7,10 @@ import 'package:pokedex_app/domain/entities/pokemon_detail.dart';
 import 'package:pokedex_app/presentation/detail/cubit/detail_cubit.dart';
 import 'package:pokedex_app/presentation/detail/cubit/detail_state.dart';
 import 'package:pokedex_app/presentation/detail/detail_page.dart';
+import 'package:pokedex_app/presentation/detail/widgets/detail_header.dart';
+import 'package:pokedex_app/presentation/detail/widgets/detail_image.dart';
+import 'package:pokedex_app/presentation/detail/widgets/detail_skeleton.dart';
+import 'package:pokedex_app/presentation/theme/app_colors.dart';
 import 'package:pokedex_app/presentation/widgets/widgets.dart';
 
 class _MockDetailCubit extends MockCubit<DetailState> implements DetailCubit;
@@ -47,9 +51,10 @@ void main() {
     );
   }
 
-  testWidgets('loading shows loader and number title', (tester) async {
+  testWidgets('loading shows skeleton and number title', (tester) async {
     await pump(tester, const DetailState(status: DetailStatus.loading));
-    expect(find.byType(AppLoader), findsOneWidget);
+    expect(find.byType(DetailSkeleton), findsOneWidget);
+    expect(find.byType(AppLoader), findsNothing);
     expect(find.text('#025'), findsOneWidget);
   });
 
@@ -87,6 +92,109 @@ void main() {
     expect(find.text('special-attack'), findsNothing);
     expect(find.byType(PokemonTypeChip), findsOneWidget);
     expect(find.byType(OfflineBanner), findsNothing);
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('success is tinted with the primary type color', (tester) async {
+    await pump(
+      tester,
+      DetailState(status: DetailStatus.success, detail: _detail()),
+    );
+    final image = tester.widget<DecoratedBox>(find.byKey(DetailImage.tintKey));
+    final gradient =
+        (image.decoration as BoxDecoration).gradient! as LinearGradient;
+    final base = AppColors.typeColor('electric');
+    expect(
+      gradient.colors.first.toARGB32() & 0xFFFFFF,
+      base.toARGB32() & 0xFFFFFF,
+    );
+    expect(gradient.colors.first.a, greaterThan(gradient.colors.last.a));
+    final header = tester.widget<DecoratedBox>(
+      find.byKey(DetailHeader.tintKey),
+    );
+    expect(
+      (header.decoration as BoxDecoration).color!.toARGB32() & 0xFFFFFF,
+      base.toARGB32() & 0xFFFFFF,
+    );
+    expect(find.byType(Hero), findsOneWidget);
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('no types falls back to the neutral tint, in two columns', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1300, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final d = _detail();
+    await pump(
+      tester,
+      DetailState(
+        status: DetailStatus.success,
+        detail: PokemonDetail(
+          id: d.id,
+          name: d.name,
+          imageUrl: '',
+          heightDm: 1,
+          weightHg: 1,
+          types: const [],
+          abilities: const [],
+          stats: const [],
+        ),
+      ),
+    );
+    final image = tester.widget<DecoratedBox>(find.byKey(DetailImage.tintKey));
+    final gradient =
+        (image.decoration as BoxDecoration).gradient! as LinearGradient;
+    expect(
+      gradient.colors.first.toARGB32() & 0xFFFFFF,
+      AppColors.fallbackType.toARGB32() & 0xFFFFFF,
+    );
+  });
+
+  testWidgets('stat bars fill from zero to their value', (tester) async {
+    await pump(
+      tester,
+      DetailState(status: DetailStatus.success, detail: _detail()),
+    );
+    double value() => tester
+        .widget<LinearProgressIndicator>(
+          find.byType(LinearProgressIndicator).first,
+        )
+        .value!;
+    expect(value(), 0);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(value(), inInclusiveRange(0.01, 35 / 255 - 0.001));
+    await tester.pump(const Duration(seconds: 1));
+    expect(value(), closeTo(35 / 255, 1e-6));
+  });
+
+  testWidgets('reduced motion shows stat bars filled immediately', (
+    tester,
+  ) async {
+    when(
+      () => cubit.state,
+    ).thenReturn(DetailState(status: DetailStatus.success, detail: _detail()));
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(disableAnimations: true),
+          child: child!,
+        ),
+        home: BlocProvider<DetailCubit>.value(
+          value: cubit,
+          child: const DetailPage(id: 25),
+        ),
+      ),
+    );
+    expect(
+      tester
+          .widget<LinearProgressIndicator>(
+            find.byType(LinearProgressIndicator).first,
+          )
+          .value,
+      closeTo(35 / 255, 1e-6),
+    );
   });
 
   testWidgets('shows offline banner when fromCache', (tester) async {

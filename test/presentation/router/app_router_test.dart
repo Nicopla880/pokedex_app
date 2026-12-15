@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
@@ -83,5 +85,32 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     expect(find.byType(PokedexPage), findsOneWidget);
     expect(find.byType(DetailPage), findsNothing);
+  });
+
+  testWidgets('detail route uses a fade transition page', (tester) async {
+    await start(tester, AppRoutes.detailPath(25));
+    expect(find.byType(DetailPage), findsOneWidget);
+    final route = ModalRoute.of(tester.element(find.byType(DetailPage)))!;
+    expect(route.transitionDuration, const Duration(milliseconds: 250));
+    expect(find.byType(FadeTransition), findsWidgets);
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('not-found route uses the same transition page', (tester) async {
+    await start(tester, '/nope');
+    final route = ModalRoute.of(tester.element(find.byType(NotFoundPage)))!;
+    expect(route.transitionDuration, const Duration(milliseconds: 250));
+  });
+
+  testWidgets('pushing detail from the list keeps the Hero working', (
+    tester,
+  ) async {
+    await start(tester, AppRoutes.home);
+    unawaited(router.push<void>(AppRoutes.detailPath(25)));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.byType(DetailPage), findsOneWidget);
+    await tester.pump(const Duration(seconds: 1));
+    expect(tester.takeException(), isNull);
   });
 }

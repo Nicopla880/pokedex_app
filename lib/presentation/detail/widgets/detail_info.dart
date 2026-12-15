@@ -43,10 +43,14 @@ class DetailInfo extends StatelessWidget {
         const SizedBox(height: AppSpacing.lg),
         Text('Base stats', style: theme.titleMedium),
         const SizedBox(height: AppSpacing.sm),
-        for (final s in detail.stats)
+        for (final (i, s) in detail.stats.indexed)
           Padding(
             padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-            child: StatBar(label: formatStatLabel(s.name), value: s.value),
+            child: StatBar(
+              label: formatStatLabel(s.name),
+              value: s.value,
+              animationIndex: i,
+            ),
           ),
       ],
     );

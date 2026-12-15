@@ -56,9 +56,10 @@ void main() {
     paginationError: paginationError,
   );
 
-  testWidgets('shows the loader while loading', (tester) async {
+  testWidgets('shows the grid skeleton while loading', (tester) async {
     await pump(tester, const PokedexState(status: PokedexStatus.loading));
-    expect(find.byType(AppLoader), findsOneWidget);
+    expect(find.byType(PokemonGridSkeleton), findsOneWidget);
+    expect(find.byType(AppLoader), findsNothing);
   });
 
   testWidgets('error view retries', (tester) async {

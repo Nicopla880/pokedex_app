@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pokedex_app/presentation/detail/cubit/detail_cubit.dart';
 import 'package:pokedex_app/presentation/detail/cubit/detail_state.dart';
 import 'package:pokedex_app/presentation/detail/widgets/detail_content.dart';
+import 'package:pokedex_app/presentation/detail/widgets/detail_skeleton.dart';
 import 'package:pokedex_app/presentation/router/app_router.dart';
 import 'package:pokedex_app/presentation/widgets/widgets.dart';
 
@@ -36,7 +37,7 @@ class DetailPage extends StatelessWidget {
             switch (state.status) {
               case DetailStatus.initial:
               case DetailStatus.loading:
-                return const AppLoader();
+                return const DetailSkeleton();
               case DetailStatus.failure:
                 return AppErrorView(
                   message: state.errorMessage ?? 'Something went wrong',
