@@ -2,6 +2,10 @@
 
 Pokédex with a paginated list, detail view and offline support on top of [PokéAPI](https://pokeapi.co/).
 
+## Requirements
+
+Flutter 3.47.0 or newer (Dart 3.13+). Developed and tested on Flutter 3.50.3 (stable).
+
 ## How to run
 
 ```bash
@@ -19,7 +23,7 @@ No code generation is used: `build_runner` is not needed.
 | Topic | Package |
 |---|---|
 | State | `flutter_bloc` (Cubit) |
-| Networking | `dio` (wrapped in `DioClient`) |
+| Networking | `dio` (behind the `ApiClient` interface, implemented by `DioClient`) |
 | DI | `get_it` (manual registration) |
 | Local cache | `hive_ce` |
 | Errors | `fpdart` (`Either<Failure, T>`) |
@@ -32,18 +36,20 @@ No code generation is used: `build_runner` is not needed.
 
 ```
 lib/
-  core/          # DioClient, errors, constants, DI, base UseCase
+  core/          # ApiClient + DioClient, errors, constants, base UseCase
+  di/            # composition root (get_it registration)
   domain/        # entities, PokemonRepository interface, use cases (pure Dart)
   data/          # models (hand-written fromJson/toJson), remote/local datasources, repo impl
   presentation/
     theme/       # AppTheme, colors, spacing, radii
     widgets/     # reusable components + responsive breakpoints
-    router/      # go_router
+    formatters/  # shared presentation formatting helpers
+    router/      # go_router + composition of pages and cubits
     pokedex/     # cubit + page + list widgets
     detail/      # cubit + page + detail widgets
 ```
 
-Dependencies: `presentation → domain ← data`. The domain knows nothing about Flutter, Dio or Hive.
+Dependencies: `presentation → domain ← data`. The domain knows nothing about Flutter, Dio or Hive. Only the composition root (`lib/di/`) and the router, which resolves cubits from it, know the concrete implementations.
 
 ## Challenge questions
 
@@ -58,37 +64,39 @@ Clean Architecture in three layers (domain / data / presentation). The domain de
 - Light/dark theme follows the system automatically, with no manual selector.
 
 ### State management and side effects
-Flow: **UI → Cubit → UseCase → Repository → DataSource**. The widget only triggers cubit methods (`loadInitial`, `loadMore`, `refresh`, `retry`) and rebuilds with `BlocBuilder`. The cubit depends on use cases (domain interfaces), never on Dio/Hive. Errors travel as `Failure` (`Either`), so the UI knows nothing about infrastructure exceptions. Cubits are injected with `get_it` as factories, so each screen gets its own instance and tests can inject mocks. Decoupling between layers is ensured because each layer depends on abstractions.
+Flow: **UI → Cubit → UseCase → Repository → DataSource**. The widget only triggers cubit methods (`loadInitial`, `loadMore`, `refresh`, `retry`) and rebuilds with `BlocBuilder`. Cubits depend on the `UseCase` abstraction, never on Dio/Hive, and pages only consume the cubit provided by the router (`BlocProvider`), so widgets never touch the service locator. Errors travel as `Failure` (`Either`), so the UI knows nothing about infrastructure exceptions. Cubits are created with `get_it` factories, so each screen gets its own instance and tests can inject mocks. `refresh` and `loadMore` share a single in-flight guard with request ids, so stale responses are discarded, and cubits never emit after being closed.
 
 ### Offline and cache
 - **What is stored:** every list page and every visited detail, as JSON in a Hive box (`page_{limit}_{offset}`, `detail_{id}`) together with `savedAt` and `schemaVersion`.
-- **Strategy:** *network-first*. If the network responds, the data is shown and the cache is updated. If it fails due to network, timeout or 5xx, the cache is used and the UI shows an "offline" banner. A 404 does not fall back to the cache.
+- **Strategy:** *network-first*. If the network responds, the data is shown and the cache is updated. If it fails due to network, timeout, 5xx, 408 or 429, the cache is used and the UI shows an "offline" banner while any loaded page came from the cache. A 404 or any other 4xx does not fall back to the cache.
 - **Versioning/invalidation:** if `schemaVersion` changes (or the JSON is corrupt) the entry is discarded and deleted. `savedAt` is stored so a TTL can be added; today entries do not expire by time.
 - **Conflicts:** remote data always wins; the cache is only served when there is no network. Since the API is read-only, there are no local writes to reconcile.
-- **Limitation:** offline only works for what was previously visited online (no full prefetch).
+- **Limitation:** offline only works for what was previously visited online (no full prefetch). Persisted data covers text only: images rely on `cached_network_image`, which has a disk cache on mobile but only the browser HTTP cache on web, so thumbnails may be missing offline on web.
+- **Resilience:** if the Hive box is corrupted at startup it is deleted and recreated.
 
 ### Flutter Web
 - Different layouts by width (`ResponsiveBuilder`: mobile / tablet / desktop) and a grid with 2–5 columns; content is centered with a max width on large screens.
 - Landscape supported: orientation is not locked and the detail view switches to two columns when there is room.
-- `go_router` provides real URLs (`/pokemon/25`), browser back button and deep links.
-- Desktop interaction: mouse cursor and hover effect on cards.
-- Performance: grid built with `GridView.builder` (lazy), cached images and pagination of 20 items.
+- `go_router` with the path URL strategy provides real URLs (`/pokemon/25`) and the browser back button. Deep links work: a directly opened detail shows a back button that falls back to the home screen, and invalid ids show a not-found screen. Serving the build needs an SPA fallback to `index.html`.
+- The mouse can refresh the list through an AppBar button (pull-to-refresh does not respond to mouse drags), and the web manifest does not lock the orientation.
+- Desktop interaction: hover effect and click cursor on cards.
+- Performance: grid built with `GridView.builder` (lazy), cached images and pagination of 20 items. When the first page does not fill a tall viewport, the next page loads automatically so infinite scroll never stalls.
 - **Expected limitations:** CORS and images from another domain (the sprite comes from GitHub raw, which allows it); Hive on web uses IndexedDB, with weaker persistence guarantees than on mobile; initial bundle size. Mitigations: own proxy/CDN for images, deferred loading and the WASM renderer.
 
 ### Quality: 3 clean-code decisions
-1. **Typed errors:** `Failure` is a `sealed class` (`lib/core/error/failure.dart`) and the repository translates Dio/Hive exceptions in `PokemonRepositoryImpl`, so presentation never sees infrastructure exceptions.
-2. **Injection and constructors:** `DioClient` accepts an optional `Dio?` and the datasources receive their dependencies through the constructor, which allows testing without a network (`test/core/dio_client_test.dart`).
-3. **Small, logic-free widgets:** `PokemonCard`, `AppErrorView`, `StatBar`, etc. in `presentation/widgets/`; screens are split into widgets under 400 lines and the logic lives in the cubits.
+1. **Typed errors in two steps:** `DioClient` and the datasources turn Dio/Hive errors into `AppException`s, and `PokemonRepositoryImpl` maps them to the sealed `Failure` (`lib/core/error/failure.dart`), so presentation never sees infrastructure exceptions.
+2. **Dependency inversion:** the remote datasource depends on `ApiClient`, not on Dio, and `DioClient` accepts an optional `Dio?`, which allows testing without a network (`test/core/dio_client_test.dart`).
+3. **Small widgets, shared formatting:** `PokemonCard`, `AppErrorView`, `StatBar`, etc. in `presentation/widgets/`; name, number and stat-label formatting lives once in `presentation/formatters/pokemon_formatters.dart`, and the logic lives in the cubits. Every file is under 400 lines.
 
 ### Testing
-54 tests: models (parsing of real PokéAPI JSON), `DioClient` (error mapping), local datasource (invalid version and corrupt JSON), repository (online saves cache, offline uses cache, no cache fails, 404), cubits (success, error, empty, pagination, no duplicates, retry, offline) and base widgets (card, error view, responsive). I prioritized the logic where things are most likely to break: pagination and the online/offline strategy. The next tests I would add: widget tests for `PokedexPage`/`DetailPage` with a mocked cubit, and an integration test of the list → detail flow.
+105 tests: models (parsing of PokéAPI JSON), `DioClient` (error mapping for every Dio error type), local datasource (invalid version and corrupt JSON), repository (online saves cache, offline falls back, 404/4xx do not, 408/429 do), cubits (success, error, empty, pagination, no duplicates, retry, offline, closed cubit, stale requests after refresh), screens with mocked cubits, router (deep link, invalid id, back button) and widgets (card, error view, responsive, large text scale). I prioritized the logic where things are most likely to break: pagination and the online/offline strategy. The next tests I would add: an integration test of the list → detail flow on a real device/browser and golden tests for the cards.
 
 ### Git
-Small commits per layer/task using [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `test:`, `chore:`, `docs:`), one per reviewable unit (scaffold, domain, data, theme/widgets, screens, DI, README).
+Small commits per layer/task using [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `refactor:`, `chore:`, `docs:`), one per reviewable unit (scaffold, data, theme/widgets, screens, DI, review fixes, README). Tests ship in the same commit as the code they cover.
 
 ### Next steps (prioritized)
 1. **Cache TTL:** use `savedAt` to refresh stale entries in the background.
 2. **Search by name/id:** direct detail endpoint + local filter over cached data.
-3. **Widget tests for the screens, and integration tests.**
+3. **Integration tests and golden tests** for the list → detail flow.
 4. **Persisted favorites** in a separate box.
 5. **Theme selector and accessibility** (semantics, large font sizes).
