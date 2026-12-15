@@ -16,7 +16,7 @@ flutter test                 # unit and widget tests
 dart analyze                 # very_good_analysis
 ```
 
-No code generation is used: `build_runner` is not needed.
+No code generation is used: `build_runner` is not needed. The launcher icons and splash screens are generated from `assets/icon` and `assets/splash` with `dart run flutter_launcher_icons` and `dart run flutter_native_splash:create` (already applied and committed).
 
 ## Stack
 
@@ -30,6 +30,7 @@ No code generation is used: `build_runner` is not needed.
 | Navigation | `go_router` |
 | Images | `cached_network_image` |
 | Lint | `very_good_analysis` |
+| App icon / splash | `flutter_launcher_icons`, `flutter_native_splash` (config in `pubspec.yaml`, sources in `assets/`) |
 | Tests | `flutter_test`, `bloc_test`, `mocktail` |
 
 ## Structure
