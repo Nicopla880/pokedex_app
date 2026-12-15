@@ -1,5 +1,11 @@
+import 'dart:async';
+
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:pokedex_app/di/injector.dart';
+import 'package:pokedex_app/presentation/detail/cubit/detail_cubit.dart';
 import 'package:pokedex_app/presentation/detail/detail_page.dart';
+import 'package:pokedex_app/presentation/pokedex/cubit/pokedex_cubit.dart';
 import 'package:pokedex_app/presentation/pokedex/pokedex_page.dart';
 import 'package:pokedex_app/presentation/router/not_found_page.dart';
 
@@ -16,7 +22,14 @@ GoRouter buildRouter() {
     routes: [
       GoRoute(
         path: AppRoutes.home,
-        builder: (context, state) => const PokedexPage(),
+        builder: (context, state) => BlocProvider(
+          create: (_) {
+            final cubit = sl<PokedexCubit>();
+            unawaited(cubit.loadInitial());
+            return cubit;
+          },
+          child: const PokedexPage(),
+        ),
       ),
       GoRoute(
         path: AppRoutes.detail,
@@ -25,7 +38,14 @@ GoRouter buildRouter() {
           if (id == null || id <= 0) {
             return const NotFoundPage(message: 'That Pokémon does not exist.');
           }
-          return DetailPage(id: id);
+          return BlocProvider(
+            create: (_) {
+              final cubit = sl<DetailCubit>();
+              unawaited(cubit.load(id));
+              return cubit;
+            },
+            child: DetailPage(id: id),
+          );
         },
       ),
     ],

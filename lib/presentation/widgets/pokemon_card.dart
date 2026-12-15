@@ -1,6 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pokedex_app/domain/entities/pokemon.dart';
+import 'package:pokedex_app/presentation/formatters/pokemon_formatters.dart';
 import 'package:pokedex_app/presentation/theme/app_spacing.dart';
 
 class PokemonCard extends StatelessWidget {
@@ -16,7 +17,6 @@ class PokemonCard extends StatelessWidget {
     return Card(
       child: InkWell(
         onTap: onTap,
-        mouseCursor: SystemMouseCursors.click,
         hoverColor: scheme.primary.withValues(alpha: 0.08),
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.sm),
@@ -41,11 +41,11 @@ class PokemonCard extends StatelessWidget {
               ),
               const SizedBox(height: AppSpacing.sm),
               Text(
-                '#${pokemon.id.toString().padLeft(3, '0')}',
+                formatPokemonNumber(pokemon.id),
                 style: textTheme.labelMedium?.copyWith(color: scheme.outline),
               ),
               Text(
-                _capitalize(pokemon.name),
+                formatPokemonName(pokemon.name),
                 style: textTheme.titleMedium,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -57,6 +57,3 @@ class PokemonCard extends StatelessWidget {
     );
   }
 }
-
-String _capitalize(String s) =>
-    s.isEmpty ? s : '${s[0].toUpperCase()}${s.substring(1)}';

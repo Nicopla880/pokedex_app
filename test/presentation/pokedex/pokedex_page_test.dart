@@ -1,6 +1,6 @@
 import 'package:bloc_test/bloc_test.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:get_it/get_it.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:pokedex_app/domain/entities/pokemon.dart';
@@ -23,20 +23,22 @@ void main() {
 
   setUp(() {
     cubit = _MockPokedexCubit();
-    when(() => cubit.loadInitial()).thenAnswer((_) async {});
     when(() => cubit.loadMore()).thenAnswer((_) async {});
     when(() => cubit.refresh()).thenAnswer((_) async {});
     when(() => cubit.retry()).thenAnswer((_) async {});
-    when(() => cubit.close()).thenAnswer((_) async {});
-    GetIt.I.registerFactory<PokedexCubit>(() => cubit);
   });
-
-  tearDown(GetIt.I.reset);
 
   Future<void> pump(WidgetTester tester, PokedexState state) async {
     when(() => cubit.state).thenReturn(state);
     whenListen(cubit, const Stream<PokedexState>.empty(), initialState: state);
-    await tester.pumpWidget(const MaterialApp(home: PokedexPage()));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: BlocProvider<PokedexCubit>.value(
+          value: cubit,
+          child: const PokedexPage(),
+        ),
+      ),
+    );
     await tester.pump();
   }
 
@@ -54,12 +56,9 @@ void main() {
     paginationError: paginationError,
   );
 
-  testWidgets('loads the first page on creation and shows the loader', (
-    tester,
-  ) async {
+  testWidgets('shows the loader while loading', (tester) async {
     await pump(tester, const PokedexState(status: PokedexStatus.loading));
     expect(find.byType(AppLoader), findsOneWidget);
-    verify(() => cubit.loadInitial()).called(1);
   });
 
   testWidgets('error view retries', (tester) async {

@@ -31,6 +31,12 @@ class PokemonGrid extends StatefulWidget {
 class _PokemonGridState extends State<PokemonGrid> {
   static const _maxContentWidth = 1200.0;
 
+  // Image area plus fixed chrome (padding and gap) of a card.
+  static const _cardImageExtent = 150.0;
+  static const _cardChromeExtent = 24.0;
+  // Height of the two text lines at the default text scale.
+  static const _cardTextExtent = 48.0;
+
   final _controller = ScrollController();
   final _trigger = const LoadMoreTrigger();
 
@@ -81,6 +87,13 @@ class _PokemonGridState extends State<PokemonGrid> {
     return false;
   }
 
+  /// Fixed card height; only the text part grows with the text scale so the
+  /// card never overflows with large accessibility fonts.
+  double _cardExtent(BuildContext context) =>
+      _cardImageExtent +
+      _cardChromeExtent +
+      MediaQuery.textScalerOf(context).scale(_cardTextExtent);
+
   @override
   Widget build(BuildContext context) {
     return ResponsiveBuilder(
@@ -110,7 +123,7 @@ class _PokemonGridState extends State<PokemonGrid> {
                                   crossAxisCount: columns,
                                   mainAxisSpacing: padding,
                                   crossAxisSpacing: padding,
-                                  childAspectRatio: isMobile ? 0.9 : 1,
+                                  mainAxisExtent: _cardExtent(context),
                                 ),
                             itemCount: widget.state.items.length,
                             itemBuilder: (context, index) {

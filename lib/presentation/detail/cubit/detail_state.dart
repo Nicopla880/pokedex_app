@@ -1,6 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'package:pokedex_app/domain/entities/pokemon_detail.dart';
-import 'package:pokedex_app/presentation/detail/detail_formatters.dart';
+import 'package:pokedex_app/presentation/formatters/pokemon_formatters.dart';
 
 enum DetailStatus { initial, loading, success, failure }
 

@@ -1,11 +1,12 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:pokedex_app/domain/usecases/get_pokemon_detail.dart';
+import 'package:pokedex_app/core/usecase/usecase.dart';
+import 'package:pokedex_app/domain/entities/pokemon_detail.dart';
 import 'package:pokedex_app/presentation/detail/cubit/detail_state.dart';
 
 class DetailCubit extends Cubit<DetailState> {
   DetailCubit(this._getPokemonDetail) : super(const DetailState());
 
-  final GetPokemonDetail _getPokemonDetail;
+  final UseCase<PokemonDetail, int> _getPokemonDetail;
   int? _id;
 
   Future<void> load(int id) async {

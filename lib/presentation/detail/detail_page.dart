@@ -1,7 +1,4 @@
-import 'dart:async';
-
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pokedex_app/presentation/detail/cubit/detail_cubit.dart';
@@ -10,26 +7,9 @@ import 'package:pokedex_app/presentation/detail/widgets/detail_content.dart';
 import 'package:pokedex_app/presentation/router/app_router.dart';
 import 'package:pokedex_app/presentation/widgets/widgets.dart';
 
+/// Pure consumer of the [DetailCubit] provided above it (see the router).
 class DetailPage extends StatelessWidget {
   const DetailPage({required this.id, super.key});
-
-  final int id;
-
-  @override
-  Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (_) {
-        final cubit = GetIt.I<DetailCubit>();
-        unawaited(cubit.load(id));
-        return cubit;
-      },
-      child: DetailView(id: id),
-    );
-  }
-}
-
-class DetailView extends StatelessWidget {
-  const DetailView({required this.id, super.key});
 
   final int id;
 

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:pokedex_app/presentation/formatters/pokemon_formatters.dart';
 import 'package:pokedex_app/presentation/theme/app_colors.dart';
 import 'package:pokedex_app/presentation/theme/app_radius.dart';
 import 'package:pokedex_app/presentation/theme/app_spacing.dart';
@@ -26,13 +27,10 @@ class PokemonTypeChip extends StatelessWidget {
           vertical: AppSpacing.xs,
         ),
         child: Text(
-          _capitalize(type),
+          capitalize(type),
           style: TextStyle(color: textColor, fontWeight: FontWeight.w600),
         ),
       ),
     );
   }
 }
-
-String _capitalize(String s) =>
-    s.isEmpty ? s : '${s[0].toUpperCase()}${s.substring(1)}';

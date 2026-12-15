@@ -1,32 +1,17 @@
 import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pokedex_app/presentation/pokedex/cubit/pokedex_cubit.dart';
 import 'package:pokedex_app/presentation/pokedex/cubit/pokedex_state.dart';
 import 'package:pokedex_app/presentation/pokedex/widgets/pokemon_grid.dart';
+import 'package:pokedex_app/presentation/router/app_router.dart';
 import 'package:pokedex_app/presentation/widgets/widgets.dart';
 
+/// Pure consumer of the [PokedexCubit] provided above it (see the router).
 class PokedexPage extends StatelessWidget {
   const PokedexPage({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (_) {
-        final cubit = GetIt.I<PokedexCubit>();
-        unawaited(cubit.loadInitial());
-        return cubit;
-      },
-      child: const PokedexView(),
-    );
-  }
-}
-
-class PokedexView extends StatelessWidget {
-  const PokedexView({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -68,7 +53,7 @@ class PokedexView extends StatelessWidget {
                         onLoadMore: cubit.loadMore,
                         onRefresh: cubit.refresh,
                         onRetry: cubit.retry,
-                        onTap: (p) => context.push('/pokemon/${p.id}'),
+                        onTap: (p) => context.push(AppRoutes.detailPath(p.id)),
                       ),
                     ),
                   ],

@@ -37,7 +37,7 @@ void main() {
       MaterialApp(
         home: BlocProvider<DetailCubit>.value(
           value: cubit,
-          child: const DetailView(id: 25),
+          child: const DetailPage(id: 25),
         ),
       ),
     );

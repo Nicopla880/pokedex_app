@@ -1,6 +1,8 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:pokedex_app/core/constants/api_constants.dart';
+import 'package:pokedex_app/core/usecase/usecase.dart';
 import 'package:pokedex_app/domain/entities/pokemon.dart';
+import 'package:pokedex_app/domain/entities/pokemon_page.dart';
 import 'package:pokedex_app/domain/usecases/get_pokemon_page.dart';
 import 'package:pokedex_app/presentation/pokedex/cubit/pokedex_state.dart';
 
@@ -9,7 +11,7 @@ enum _Request { initial, refresh, more }
 class PokedexCubit extends Cubit<PokedexState> {
   PokedexCubit(this._getPokemonPage) : super(const PokedexState());
 
-  final GetPokemonPage _getPokemonPage;
+  final UseCase<PokemonPage, GetPokemonPageParams> _getPokemonPage;
   int _offset = 0;
 
   /// Monotonically increasing id; only the latest request may emit.

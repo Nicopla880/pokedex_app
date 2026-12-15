@@ -1,7 +1,17 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pokedex_app/presentation/detail/detail_formatters.dart';
+import 'package:pokedex_app/presentation/formatters/pokemon_formatters.dart';
 
 void main() {
+  test('capitalize', () {
+    expect(capitalize('electric'), 'Electric');
+    expect(capitalize(''), '');
+  });
+
+  test('formatHeight and formatWeight', () {
+    expect(formatHeight(0.4), '0.4 m');
+    expect(formatWeight(6), '6.0 kg');
+  });
+
   test('formatPokemonName', () {
     expect(formatPokemonName('pikachu'), 'Pikachu');
     expect(formatPokemonName(''), '');

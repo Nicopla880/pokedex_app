@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:pokedex_app/domain/entities/pokemon_detail.dart';
-import 'package:pokedex_app/presentation/detail/detail_formatters.dart';
+import 'package:pokedex_app/presentation/formatters/pokemon_formatters.dart';
 import 'package:pokedex_app/presentation/theme/app_spacing.dart';
 import 'package:pokedex_app/presentation/widgets/widgets.dart';
 
@@ -21,13 +21,13 @@ class DetailInfo extends StatelessWidget {
             Expanded(
               child: _Measure(
                 label: 'Height',
-                value: '${detail.heightMeters.toStringAsFixed(1)} m',
+                value: formatHeight(detail.heightMeters),
               ),
             ),
             Expanded(
               child: _Measure(
                 label: 'Weight',
-                value: '${detail.weightKg.toStringAsFixed(1)} kg',
+                value: formatWeight(detail.weightKg),
               ),
             ),
           ],
