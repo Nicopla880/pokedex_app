@@ -14,10 +14,14 @@ import 'package:pokedex_app/presentation/pokedex/cubit/pokedex_state.dart';
 import 'package:pokedex_app/presentation/pokedex/pokedex_page.dart';
 import 'package:pokedex_app/presentation/router/app_router.dart';
 import 'package:pokedex_app/presentation/router/not_found_page.dart';
+import 'package:pokedex_app/presentation/search/cubit/search_cubit.dart';
+import 'package:pokedex_app/presentation/search/cubit/search_state.dart';
 
 class _MockDetailCubit extends MockCubit<DetailState> implements DetailCubit;
 
 class _MockPokedexCubit extends MockCubit<PokedexState> implements PokedexCubit;
+
+class _MockSearchCubit extends MockCubit<SearchState> implements SearchCubit;
 
 void main() {
   late GoRouter router;
@@ -29,9 +33,12 @@ void main() {
     final pokedex = _MockPokedexCubit();
     when(() => pokedex.state).thenReturn(const PokedexState());
     when(pokedex.loadInitial).thenAnswer((_) async {});
+    final search = _MockSearchCubit();
+    when(() => search.state).thenReturn(const SearchState());
     GetIt.I
       ..registerFactory<DetailCubit>(() => detail)
-      ..registerFactory<PokedexCubit>(() => pokedex);
+      ..registerFactory<PokedexCubit>(() => pokedex)
+      ..registerFactory<SearchCubit>(() => search);
     router = buildRouter();
   });
 

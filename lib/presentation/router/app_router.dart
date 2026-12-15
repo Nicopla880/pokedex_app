@@ -9,6 +9,7 @@ import 'package:pokedex_app/presentation/detail/detail_page.dart';
 import 'package:pokedex_app/presentation/pokedex/cubit/pokedex_cubit.dart';
 import 'package:pokedex_app/presentation/pokedex/pokedex_page.dart';
 import 'package:pokedex_app/presentation/router/not_found_page.dart';
+import 'package:pokedex_app/presentation/search/cubit/search_cubit.dart';
 
 abstract final class AppRoutes {
   static const String home = '/';
@@ -56,12 +57,17 @@ GoRouter buildRouter() {
     routes: [
       GoRoute(
         path: AppRoutes.home,
-        builder: (context, state) => BlocProvider(
-          create: (_) {
-            final cubit = sl<PokedexCubit>();
-            unawaited(cubit.loadInitial());
-            return cubit;
-          },
+        builder: (context, state) => MultiBlocProvider(
+          providers: [
+            BlocProvider(
+              create: (_) {
+                final cubit = sl<PokedexCubit>();
+                unawaited(cubit.loadInitial());
+                return cubit;
+              },
+            ),
+            BlocProvider(create: (_) => sl<SearchCubit>()),
+          ],
           child: const PokedexPage(),
         ),
       ),

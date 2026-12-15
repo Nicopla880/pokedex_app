@@ -29,6 +29,7 @@ No code generation is used: `build_runner` is not needed. The launcher icons and
 | Errors | `fpdart` (`Either<Failure, T>`) |
 | Navigation | `go_router` |
 | Images | `cached_network_image` |
+| Loading placeholders | `shimmer` |
 | Lint | `very_good_analysis` |
 | App icon / splash | `flutter_launcher_icons`, `flutter_native_splash` (config in `pubspec.yaml`, sources in `assets/`) |
 | Tests | `flutter_test`, `bloc_test`, `mocktail` |
@@ -39,7 +40,7 @@ No code generation is used: `build_runner` is not needed. The launcher icons and
 lib/
   core/          # ApiClient + DioClient, errors, constants, base UseCase
   di/            # composition root (get_it registration)
-  domain/        # entities, PokemonRepository interface, use cases (pure Dart)
+  domain/        # entities, PokemonRepository interface, use cases, search matcher (pure Dart)
   data/          # models (hand-written fromJson/toJson), remote/local datasources, repo impl
   presentation/
     theme/       # AppTheme, colors, spacing, radii
@@ -47,6 +48,7 @@ lib/
     formatters/  # shared presentation formatting helpers
     router/      # go_router + composition of pages and cubits
     pokedex/     # cubit + page + list widgets
+    search/      # search cubit + search bar and results widgets
     detail/      # cubit + page + detail widgets
 ```
 
@@ -55,12 +57,14 @@ Dependencies: `presentation → domain ← data`. The domain knows nothing about
 ## Challenge questions
 
 ### Architecture and scalability
-Clean Architecture in three layers (domain / data / presentation). The domain defines contracts (`PokemonRepository`, use cases) and the data layer implements them, so the API, the local storage or the UI can be swapped without touching the rest. Adding a new feature (e.g. favorites, search) means adding entities, a use case and a cubit without modifying existing code. Since the logic lives outside the widgets, the same codebase serves mobile and web. I chose a layer-based structure rather than a feature-based one because there is only one real feature; with more features I would migrate to `features/<name>/{domain,data,presentation}`.
+Clean Architecture in three layers (domain / data / presentation). The domain defines contracts (`PokemonRepository`, use cases) and the data layer implements them, so the API, the local storage or the UI can be swapped without touching the rest. Adding a new feature (search was added this way: a matcher and use case in the domain, an index method in the repository, and its own cubit) means adding entities, a use case and a cubit without modifying existing code. Since the logic lives outside the widgets, the same codebase serves mobile and web. I chose a layer-based structure rather than a feature-based one because there is only one real feature; with more features I would migrate to `features/<name>/{domain,data,presentation}`.
 
 ### Trade-offs due to the 1-day timebox
 - No codegen (`freezed`, `json_serializable`, `injectable`): more hand-written code, but zero `build_runner` and less friction.
 - Key-based cache with JSON strings instead of a relational database: simple, and enough for this scope.
-- No search or favorites; no integration tests or golden tests.
+- No favorites; no integration tests or golden tests.
+- The app ignores the OS font size (`FixedTextScale`) to keep the layout predictable in the time available. It is a deliberate accessibility trade-off: a clamp (for example up to 1.3x) is the better long-term answer.
+- Search filters a locally cached full index instead of calling the API per keystroke (details below).
 - List image built from the id (see below) instead of fetching every detail.
 - Light/dark theme follows the system automatically, with no manual selector.
 
@@ -73,6 +77,7 @@ Flow: **UI → Cubit → UseCase → Repository → DataSource**. The widget onl
 - **Versioning/invalidation:** if `schemaVersion` changes (or the JSON is corrupt) the entry is discarded and deleted. `savedAt` is stored so a TTL can be added; today entries do not expire by time.
 - **Conflicts:** remote data always wins; the cache is only served when there is no network. Since the API is read-only, there are no local writes to reconcile.
 - **Limitation:** offline only works for what was previously visited online (no full prefetch). Persisted data covers text only: images rely on `cached_network_image`, which has a disk cache on mobile but only the browser HTTP cache on web, so thumbnails may be missing offline on web.
+- **Search index:** PokéAPI cannot filter, so the first search downloads the full lightweight index (`/pokemon?limit=100000`, about 1300 names, roughly 60 KB), caches it in Hive with the same versioned envelope and keeps it in memory for the session. Matching (by name, partial name, number or `#25`) is a pure domain function, so search also works offline once the index was cached.
 - **Resilience:** if the Hive box is corrupted at startup it is deleted and recreated.
 
 ### Flutter Web
@@ -81,6 +86,8 @@ Flow: **UI → Cubit → UseCase → Repository → DataSource**. The widget onl
 - `go_router` with the path URL strategy provides real URLs (`/pokemon/25`) and the browser back button. The address bar follows in-app navigation (`GoRouter.optionURLReflectsImperativeAPIs`) and deep links work: a directly opened detail shows a back button that falls back to the home screen, and invalid ids show a not-found screen. Serving the build needs an SPA fallback to `index.html`.
 - The web manifest does not lock the orientation. Known gap: pull-to-refresh does not respond to mouse drags on web, so refreshing there needs a touch gesture; an explicit refresh action would be the fix.
 - Desktop interaction: hover effect and click cursor on cards.
+- Search: a field in the AppBar (Escape and system back close it) with a 300 ms debounce, stale-request protection and results in the same grid.
+- Polish: shimmer skeletons while loading, a detail screen tinted by the Pokémon's primary type, stat bars that fill in, cards that fade in once (never replayed on scroll) and a short route transition. Entry animations are skipped when the OS asks for reduced motion, and cards, chips and stat bars expose semantic labels.
 - A bottom fade (`ScrollFade`) hints that a list or detail view continues below. It only shows while there is more content, and it is skipped on desktop widths where scrollbars already signal it.
 - Performance: grid built with `GridView.builder` (lazy), cached images and pagination of 20 items. When the first page does not fill a tall viewport, the next page loads automatically so infinite scroll never stalls.
 - **Expected limitations:** CORS and images from another domain (the sprite comes from GitHub raw, which allows it); Hive on web uses IndexedDB, with weaker persistence guarantees than on mobile; initial bundle size. Mitigations: own proxy/CDN for images, deferred loading and the WASM renderer.
@@ -91,14 +98,14 @@ Flow: **UI → Cubit → UseCase → Repository → DataSource**. The widget onl
 3. **Small widgets, shared formatting:** `PokemonCard`, `AppErrorView`, `StatBar`, etc. in `presentation/widgets/`; name, number and stat-label formatting lives once in `presentation/formatters/pokemon_formatters.dart`, and the logic lives in the cubits. Every file is under 400 lines.
 
 ### Testing
-104 tests: models (parsing of PokéAPI JSON), `DioClient` (error mapping for every Dio error type), local datasource (invalid version and corrupt JSON), repository (online saves cache, offline falls back, 404/4xx do not, 408/429 do), cubits (success, error, empty, pagination, no duplicates, retry, offline, closed cubit, stale requests after refresh), screens with mocked cubits, router (deep link, invalid id, back button) and widgets (card, error view, responsive, large text scale). I prioritized the logic where things are most likely to break: pagination and the online/offline strategy. The next tests I would add: an integration test of the list → detail flow on a real device/browser and golden tests for the cards.
+177 tests: models (parsing of PokéAPI JSON), `DioClient` (error mapping for every Dio error type), local datasource (invalid version and corrupt JSON), repository (online saves cache, offline falls back, 404/4xx do not, 408/429 do), cubits (success, error, empty, pagination, no duplicates, retry, offline, closed cubit, stale requests after refresh), screens with mocked cubits, router (deep link, invalid id, back button) search (matcher, index caching, debounce and stale requests in the cubit, the search flow in the UI), and widgets (card, error view, responsive, skeletons, animations that play once, semantics, fixed text scale, scroll fade). I prioritized the logic where things are most likely to break: pagination and the online/offline strategy. The next tests I would add: an integration test of the list → detail flow on a real device/browser and golden tests for the cards.
 
 ### Git
 Small commits per layer/task using [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `refactor:`, `chore:`, `docs:`), one per reviewable unit (scaffold, data, theme/widgets, screens, DI, review fixes, README). Tests ship in the same commit as the code they cover.
 
 ### Next steps (prioritized)
 1. **Cache TTL:** use `savedAt` to refresh stale entries in the background.
-2. **Search by name/id:** direct detail endpoint + local filter over cached data.
+2. **Previous/next navigation in the detail view:** a `PageView` over the loaded list or the search index.
 3. **Integration tests and golden tests** for the list → detail flow.
 4. **Persisted favorites** in a separate box.
-5. **Theme selector and accessibility** (semantics, large font sizes).
+5. **Accessibility and theming:** replace the fixed text scale with a clamp, and add a manual theme selector.

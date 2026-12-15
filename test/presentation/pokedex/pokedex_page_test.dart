@@ -8,9 +8,13 @@ import 'package:pokedex_app/presentation/pokedex/cubit/pokedex_cubit.dart';
 import 'package:pokedex_app/presentation/pokedex/cubit/pokedex_state.dart';
 import 'package:pokedex_app/presentation/pokedex/pokedex_page.dart';
 import 'package:pokedex_app/presentation/pokedex/widgets/pokemon_grid.dart';
+import 'package:pokedex_app/presentation/search/cubit/search_cubit.dart';
+import 'package:pokedex_app/presentation/search/cubit/search_state.dart';
 import 'package:pokedex_app/presentation/widgets/widgets.dart';
 
 class _MockPokedexCubit extends MockCubit<PokedexState> implements PokedexCubit;
+
+class _MockSearchCubit extends MockCubit<SearchState> implements SearchCubit;
 
 List<Pokemon> _items(int n) => [
   for (var i = 1; i <= n; i++) Pokemon(id: i, name: 'p$i', imageUrl: ''),
@@ -18,11 +22,14 @@ List<Pokemon> _items(int n) => [
 
 void main() {
   late _MockPokedexCubit cubit;
+  late _MockSearchCubit search;
 
   setUpAll(() => registerFallbackValue(const PokedexState()));
 
   setUp(() {
     cubit = _MockPokedexCubit();
+    search = _MockSearchCubit();
+    when(() => search.state).thenReturn(const SearchState());
     when(() => cubit.loadMore()).thenAnswer((_) async {});
     when(() => cubit.refresh()).thenAnswer((_) async {});
     when(() => cubit.retry()).thenAnswer((_) async {});
@@ -33,8 +40,11 @@ void main() {
     whenListen(cubit, const Stream<PokedexState>.empty(), initialState: state);
     await tester.pumpWidget(
       MaterialApp(
-        home: BlocProvider<PokedexCubit>.value(
-          value: cubit,
+        home: MultiBlocProvider(
+          providers: [
+            BlocProvider<PokedexCubit>.value(value: cubit),
+            BlocProvider<SearchCubit>.value(value: search),
+          ],
           child: const PokedexPage(),
         ),
       ),
