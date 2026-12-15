@@ -17,6 +17,9 @@ abstract final class AppRoutes {
 }
 
 GoRouter buildRouter() {
+  // Without this, `context.push` leaves the browser URL untouched on web, so
+  // the address bar would never show `/pokemon/25` and could not be reloaded.
+  GoRouter.optionURLReflectsImperativeAPIs = true;
   return GoRouter(
     errorBuilder: (context, state) => const NotFoundPage(),
     routes: [

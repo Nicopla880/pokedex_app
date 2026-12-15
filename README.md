@@ -77,7 +77,7 @@ Flow: **UI → Cubit → UseCase → Repository → DataSource**. The widget onl
 ### Flutter Web
 - Different layouts by width (`ResponsiveBuilder`: mobile / tablet / desktop) and a grid with 2–5 columns; content is centered with a max width on large screens.
 - Landscape supported: orientation is not locked and the detail view switches to two columns when there is room.
-- `go_router` with the path URL strategy provides real URLs (`/pokemon/25`) and the browser back button. Deep links work: a directly opened detail shows a back button that falls back to the home screen, and invalid ids show a not-found screen. Serving the build needs an SPA fallback to `index.html`.
+- `go_router` with the path URL strategy provides real URLs (`/pokemon/25`) and the browser back button. The address bar follows in-app navigation (`GoRouter.optionURLReflectsImperativeAPIs`) and deep links work: a directly opened detail shows a back button that falls back to the home screen, and invalid ids show a not-found screen. Serving the build needs an SPA fallback to `index.html`.
 - The web manifest does not lock the orientation. Known gap: pull-to-refresh does not respond to mouse drags on web, so refreshing there needs a touch gesture; an explicit refresh action would be the fix.
 - Desktop interaction: hover effect and click cursor on cards.
 - Performance: grid built with `GridView.builder` (lazy), cached images and pagination of 20 items. When the first page does not fill a tall viewport, the next page loads automatically so infinite scroll never stalls.
