@@ -4,7 +4,7 @@ Pokédex with a paginated list, detail view and offline support on top of [Poké
 
 ## Requirements
 
-Flutter 3.47.0 or newer (Dart 3.13+). Developed and tested on Flutter 3.50.3 (stable).
+Flutter 3.47.0 or newer (Dart 3.13+). Verified on Flutter 3.47.9 (Dart 3.13.7).
 
 ## How to run
 
