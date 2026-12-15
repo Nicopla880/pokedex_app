@@ -1,0 +1,69 @@
+import 'dart:io';
+
+import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
+import 'package:pokedex_app/core/constants/api_constants.dart';
+import 'package:pokedex_app/core/error/exceptions.dart';
+
+/// Cliente HTTP que oculta Dio y expone solo excepciones tipadas propias.
+class DioClient {
+  DioClient({Dio? dio}) : _dio = dio ?? _buildDefault();
+
+  final Dio _dio;
+
+  static Dio _buildDefault() {
+    final dio = Dio(
+      BaseOptions(
+        baseUrl: ApiConstants.baseUrl,
+        connectTimeout: ApiConstants.connectTimeout,
+        receiveTimeout: ApiConstants.receiveTimeout,
+      ),
+    );
+    if (kDebugMode) {
+      dio.interceptors.add(LogInterceptor());
+    }
+    return dio;
+  }
+
+  Future<Map<String, dynamic>> get(
+    String path, {
+    Map<String, dynamic>? queryParameters,
+  }) async {
+    try {
+      final response = await _dio.get<Object?>(
+        path,
+        queryParameters: queryParameters,
+      );
+      final data = response.data;
+      if (data is Map<String, dynamic>) return data;
+      throw ServerException(
+        statusCode: response.statusCode,
+        message: 'Respuesta con formato inesperado',
+      );
+    } on DioException catch (e) {
+      throw _translate(e);
+    }
+  }
+
+  AppException _translate(DioException e) {
+    switch (e.type) {
+      case DioExceptionType.connectionTimeout:
+      case DioExceptionType.sendTimeout:
+      case DioExceptionType.receiveTimeout:
+      case DioExceptionType.transformTimeout:
+      case DioExceptionType.connectionError:
+        return NetworkException(e.message);
+      case DioExceptionType.badResponse:
+        final status = e.response?.statusCode;
+        if (status == 404) return const NotFoundException();
+        return ServerException(statusCode: status, message: e.message);
+      case DioExceptionType.badCertificate:
+      case DioExceptionType.cancel:
+        return ServerException(message: e.message);
+      case DioExceptionType.unknown:
+        return e.error is SocketException
+            ? NetworkException(e.message)
+            : ServerException(message: e.message);
+    }
+  }
+}
