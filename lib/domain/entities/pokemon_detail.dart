@@ -42,14 +42,14 @@ class PokemonDetail extends Equatable {
 
   @override
   List<Object?> get props => [
-        id,
-        name,
-        imageUrl,
-        heightDm,
-        weightHg,
-        types,
-        abilities,
-        stats,
-        fromCache,
-      ];
+    id,
+    name,
+    imageUrl,
+    heightDm,
+    weightHg,
+    types,
+    abilities,
+    stats,
+    fromCache,
+  ];
 }
