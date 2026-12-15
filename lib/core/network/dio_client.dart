@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:pokedex_app/core/constants/api_constants.dart';
@@ -61,9 +59,7 @@ class DioClient {
       case DioExceptionType.cancel:
         return ServerException(message: e.message);
       case DioExceptionType.unknown:
-        return e.error is SocketException
-            ? NetworkException(e.message)
-            : ServerException(message: e.message);
+        return ServerException(message: e.message);
     }
   }
 }
