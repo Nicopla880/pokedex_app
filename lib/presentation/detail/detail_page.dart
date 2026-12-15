@@ -9,9 +9,12 @@ import 'package:pokedex_app/presentation/widgets/widgets.dart';
 
 /// Pure consumer of the [DetailCubit] provided above it (see the router).
 class DetailPage extends StatelessWidget {
-  const DetailPage({required this.id, super.key});
+  const DetailPage({required this.id, this.name, super.key});
 
   final int id;
+
+  /// Name known from the list, shown in the app bar before the detail loads.
+  final String? name;
 
   @override
   Widget build(BuildContext context) {
@@ -22,7 +25,8 @@ class DetailPage extends StatelessWidget {
               context.canPop() ? context.pop() : context.go(AppRoutes.home),
         ),
         title: BlocBuilder<DetailCubit, DetailState>(
-          builder: (context, state) => Text(state.title(id)),
+          builder: (context, state) =>
+              Text(state.title(id, fallbackName: name)),
         ),
       ),
       body: SafeArea(

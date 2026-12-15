@@ -15,11 +15,15 @@ class DetailState extends Equatable {
   final PokemonDetail? detail;
   final String? errorMessage;
 
-  /// App bar title: the capitalized name once loaded, else "#025".
-  String title(int fallbackId) {
+  /// App bar title: the capitalized name once loaded, else the name known
+  /// from the list ([fallbackName]), else the number ("#025").
+  String title(int fallbackId, {String? fallbackName}) {
     final d = detail;
     if (status == DetailStatus.success && d != null && d.name.isNotEmpty) {
       return formatPokemonName(d.name);
+    }
+    if (fallbackName != null && fallbackName.isNotEmpty) {
+      return formatPokemonName(fallbackName);
     }
     return formatPokemonNumber(fallbackId);
   }

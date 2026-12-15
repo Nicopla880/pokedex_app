@@ -14,9 +14,7 @@ class PokedexPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Pokédex'),
-      ),
+      appBar: AppBar(title: const Text('Pokédex')),
       body: SafeArea(
         child: BlocBuilder<PokedexCubit, PokedexState>(
           builder: (context, state) {
@@ -44,7 +42,10 @@ class PokedexPage extends StatelessWidget {
                         onLoadMore: cubit.loadMore,
                         onRefresh: cubit.refresh,
                         onRetry: cubit.retry,
-                        onTap: (p) => context.push(AppRoutes.detailPath(p.id)),
+                        onTap: (p) => context.push(
+                          AppRoutes.detailPath(p.id),
+                          extra: p.name,
+                        ),
                       ),
                     ),
                   ],

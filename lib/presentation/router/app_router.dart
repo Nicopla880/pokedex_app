@@ -47,7 +47,10 @@ GoRouter buildRouter() {
               unawaited(cubit.load(id));
               return cubit;
             },
-            child: DetailPage(id: id),
+            child: DetailPage(
+              id: id,
+              name: state.extra is String ? state.extra! as String : null,
+            ),
           );
         },
       ),

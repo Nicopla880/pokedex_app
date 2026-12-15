@@ -31,13 +31,17 @@ void main() {
 
   setUp(() => cubit = _MockDetailCubit());
 
-  Future<void> pump(WidgetTester tester, DetailState state) async {
+  Future<void> pump(
+    WidgetTester tester,
+    DetailState state, {
+    String? name,
+  }) async {
     when(() => cubit.state).thenReturn(state);
     await tester.pumpWidget(
       MaterialApp(
         home: BlocProvider<DetailCubit>.value(
           value: cubit,
-          child: const DetailPage(id: 25),
+          child: DetailPage(id: 25, name: name),
         ),
       ),
     );
@@ -47,6 +51,16 @@ void main() {
     await pump(tester, const DetailState(status: DetailStatus.loading));
     expect(find.byType(AppLoader), findsOneWidget);
     expect(find.text('#025'), findsOneWidget);
+  });
+
+  testWidgets('shows the name from the list while loading', (tester) async {
+    await pump(
+      tester,
+      const DetailState(status: DetailStatus.loading),
+      name: 'pikachu',
+    );
+    expect(find.text('Pikachu'), findsOneWidget);
+    expect(find.text('#025'), findsNothing);
   });
 
   testWidgets('failure shows message and retry calls cubit', (tester) async {

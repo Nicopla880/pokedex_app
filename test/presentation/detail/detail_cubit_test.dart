@@ -94,8 +94,9 @@ void main() {
       },
     );
 
-    test('title shows capitalized name when loaded, number otherwise', () {
+    test('title prefers loaded name, then list name, then number', () {
       expect(const DetailState().title(25), '#025');
+      expect(const DetailState().title(25, fallbackName: 'pikachu'), 'Pikachu');
       expect(
         const DetailState(
           status: DetailStatus.success,
