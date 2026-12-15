@@ -1,5 +1,5 @@
 import 'package:pokedex_app/core/error/exceptions.dart';
-import 'package:pokedex_app/core/network/dio_client.dart';
+import 'package:pokedex_app/core/network/api_client.dart';
 import 'package:pokedex_app/data/models/pokemon_detail_model.dart';
 import 'package:pokedex_app/data/models/pokemon_page_model.dart';
 
@@ -12,10 +12,14 @@ abstract interface class PokemonRemoteDataSource {
   Future<PokemonDetailModel> getPokemonDetail(int id);
 }
 
+/// Remote data source. Transport errors arrive already translated to
+/// `AppException` by the [ApiClient]; this class additionally maps payload
+/// parsing errors to `ServerException`. The repository turns all of them into
+/// `Failure`s.
 class PokemonRemoteDataSourceImpl implements PokemonRemoteDataSource {
   const PokemonRemoteDataSourceImpl(this._client);
 
-  final DioClient _client;
+  final ApiClient _client;
 
   @override
   Future<PokemonPageModel> getPokemonPage({
@@ -38,7 +42,7 @@ class PokemonRemoteDataSourceImpl implements PokemonRemoteDataSource {
   T _parse<T>(T Function() parser) {
     try {
       return parser();
-      // TypeError signals a payload with an unexpected shape.
+      // A TypeError signals a payload with an unexpected shape.
       // ignore: avoid_catching_errors
     } on TypeError catch (e) {
       throw ServerException(message: 'Invalid payload: $e');

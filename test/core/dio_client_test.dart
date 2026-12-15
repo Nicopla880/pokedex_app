@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:pokedex_app/core/error/exceptions.dart';
+import 'package:pokedex_app/core/network/api_client.dart';
 import 'package:pokedex_app/core/network/dio_client.dart';
 
 class _MockDio extends Mock implements Dio;
@@ -41,6 +42,10 @@ void main() {
     expect(await client.get('/pokemon'), {'ok': true});
   });
 
+  test('DioClient is an ApiClient', () {
+    expect(client, isA<ApiClient>());
+  });
+
   test('non-map payload throws ServerException', () {
     when(
       () => dio.get<Object?>(
@@ -49,13 +54,54 @@ void main() {
       ),
     ).thenAnswer(
       (_) async => Response<Object?>(
-        data: 'texto',
+        data: 'text',
+        statusCode: 200,
+        requestOptions: options,
+      ),
+    );
+    expect(
+      client.get('/pokemon'),
+      throwsA(
+        isA<ServerException>().having((e) => e.statusCode, 'status', 200),
+      ),
+    );
+  });
+
+  test('list payload throws ServerException', () {
+    when(
+      () => dio.get<Object?>(
+        any(),
+        queryParameters: any(named: 'queryParameters'),
+      ),
+    ).thenAnswer(
+      (_) async => Response<Object?>(
+        data: <Object?>[1, 2],
         statusCode: 200,
         requestOptions: options,
       ),
     );
     expect(client.get('/pokemon'), throwsA(isA<ServerException>()));
   });
+
+  for (final type in [
+    DioExceptionType.cancel,
+    DioExceptionType.badCertificate,
+    DioExceptionType.unknown,
+  ]) {
+    test('$type -> ServerException without status', () {
+      stubError(
+        DioException(requestOptions: options, type: type, message: 'boom'),
+      );
+      expect(
+        client.get('/pokemon'),
+        throwsA(
+          isA<ServerException>()
+              .having((e) => e.statusCode, 'status', isNull)
+              .having((e) => e.message, 'message', 'boom'),
+        ),
+      );
+    });
+  }
 
   for (final type in [
     DioExceptionType.connectionTimeout,

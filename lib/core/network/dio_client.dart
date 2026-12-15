@@ -2,9 +2,14 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:pokedex_app/core/constants/api_constants.dart';
 import 'package:pokedex_app/core/error/exceptions.dart';
+import 'package:pokedex_app/core/network/api_client.dart';
 
-/// HTTP client that hides Dio and exposes only its own typed exceptions.
-class DioClient {
+/// Dio-backed [ApiClient].
+///
+/// This is the first translation layer: it maps every `DioException` (and
+/// unexpected payload shapes) to an `AppException`. The repository later maps
+/// `AppException` to `Failure`; nothing above this class sees Dio types.
+class DioClient implements ApiClient {
   DioClient({Dio? dio}) : _dio = dio ?? _buildDefault();
 
   final Dio _dio;
@@ -23,6 +28,7 @@ class DioClient {
     return dio;
   }
 
+  @override
   Future<Map<String, dynamic>> get(
     String path, {
     Map<String, dynamic>? queryParameters,
@@ -57,7 +63,6 @@ class DioClient {
         return ServerException(statusCode: status, message: e.message);
       case DioExceptionType.badCertificate:
       case DioExceptionType.cancel:
-        return ServerException(message: e.message);
       case DioExceptionType.unknown:
         return ServerException(message: e.message);
     }

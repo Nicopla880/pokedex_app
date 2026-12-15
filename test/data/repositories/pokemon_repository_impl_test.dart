@@ -140,13 +140,53 @@ void main() {
       expect(result, left<Failure, Object>(const ServerFailure()));
     });
 
-    test('4xx other than 404 does not fall back to cache', () async {
-      stubRemotePage(const ServerException(statusCode: 400));
+    for (final status in [408, 429]) {
+      test('$status with cache: falls back to cache', () async {
+        stubRemotePage(ServerException(statusCode: status));
+        stubCachedPage(page);
+
+        final result = await repo.getPokemonPage(limit: 2, offset: 0);
+
+        expect(
+          result.getOrElse((_) => throw StateError('left')).fromCache,
+          isTrue,
+        );
+      });
+
+      test('$status without cache: ServerFailure', () async {
+        stubRemotePage(ServerException(statusCode: status));
+        stubCachedPage(null);
+
+        final result = await repo.getPokemonPage(limit: 2, offset: 0);
+
+        expect(result, left<Failure, Object>(const ServerFailure()));
+      });
+    }
+
+    for (final status in [400, 401, 403]) {
+      test('$status does not fall back to cache', () async {
+        stubRemotePage(ServerException(statusCode: status));
+        stubCachedPage(page);
+
+        final result = await repo.getPokemonPage(limit: 2, offset: 0);
+
+        expect(result, left<Failure, Object>(const ServerFailure()));
+        verifyNever(
+          () => local.getPage(
+            limit: any(named: 'limit'),
+            offset: any(named: 'offset'),
+          ),
+        );
+      });
+    }
+
+    test('404 with a cached entry still returns NotFoundFailure', () async {
+      stubRemotePage(const NotFoundException());
       stubCachedPage(page);
 
       final result = await repo.getPokemonPage(limit: 2, offset: 0);
 
-      expect(result, left<Failure, Object>(const ServerFailure()));
+      expect(result, left<Failure, Object>(const NotFoundFailure()));
       verifyNever(
         () => local.getPage(
           limit: any(named: 'limit'),

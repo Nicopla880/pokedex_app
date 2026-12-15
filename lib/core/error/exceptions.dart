@@ -1,4 +1,8 @@
-/// Data layer exceptions. The repository translates them to `Failure`.
+/// Data layer exceptions.
+///
+/// Raised by `DioClient` (transport/HTTP errors) and the data sources
+/// (payload/cache errors). The repository is the layer that translates them
+/// into domain `Failure`s.
 sealed class AppException implements Exception {
   const AppException([this.message]);
 

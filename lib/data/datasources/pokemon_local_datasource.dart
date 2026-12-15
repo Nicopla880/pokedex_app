@@ -1,3 +1,8 @@
+// Catching `Error` subtypes is intentional in this file: Hive throws
+// `HiveError` and failed JSON casts throw `TypeError`; both are recoverable
+// here and must not crash the app.
+// ignore_for_file: avoid_catching_errors
+
 import 'dart:convert';
 
 import 'package:hive_ce/hive.dart';
@@ -21,6 +26,8 @@ abstract interface class PokemonLocalDataSource {
 
 /// Cache in a `Box<String>` with versioned JSON:
 /// `{savedAt: epochMs, schemaVersion: 1, data: {...}}`.
+///
+/// `savedAt` is not read yet; it is reserved for a future TTL/expiry policy.
 class PokemonLocalDataSourceImpl implements PokemonLocalDataSource {
   PokemonLocalDataSourceImpl(this._box, {DateTime Function()? clock})
     : _clock = clock ?? DateTime.now;
@@ -73,16 +80,14 @@ class PokemonLocalDataSourceImpl implements PokemonLocalDataSource {
         }
         return parser(entry['data'] as Map<String, dynamic>);
       } on FormatException {
+        // Corrupt JSON: drop the entry and treat it as a cache miss.
         await _box.delete(key);
         return null;
-        // HiveError/TypeError are the real failure signal here.
-        // ignore: avoid_catching_errors
       } on TypeError {
+        // Valid JSON with an unexpected shape (failed `as` cast).
         await _box.delete(key);
         return null;
       }
-      // HiveError/TypeError are the real failure signal here.
-      // ignore: avoid_catching_errors
     } on HiveError catch (e) {
       throw CacheException(e.message);
     }
@@ -96,8 +101,6 @@ class PokemonLocalDataSourceImpl implements PokemonLocalDataSource {
     };
     try {
       await _box.put(key, jsonEncode(entry));
-      // HiveError/TypeError are the real failure signal here.
-      // ignore: avoid_catching_errors
     } on HiveError catch (e) {
       throw CacheException(e.message);
     }

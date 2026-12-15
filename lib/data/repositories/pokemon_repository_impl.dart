@@ -8,7 +8,11 @@ import 'package:pokedex_app/domain/entities/pokemon_detail.dart';
 import 'package:pokedex_app/domain/entities/pokemon_page.dart';
 import 'package:pokedex_app/domain/repositories/pokemon_repository.dart';
 
-/// Network-first: remote → cache; if the remote fails due to network/5xx, falls back to cache.
+/// Network-first: remote → cache.
+///
+/// This is the second translation layer: it maps the `AppException`s thrown
+/// by the data sources (already translated from Dio by `DioClient`) to
+/// `Failure`s. It falls back to the cache on transient errors only.
 class PokemonRepositoryImpl implements PokemonRepository {
   const PokemonRepositoryImpl(this._remote, this._local);
 
@@ -55,13 +59,19 @@ class PokemonRepositoryImpl implements PokemonRepository {
     } on NetworkException {
       return await _fallback(readCache, const NetworkFailure());
     } on ServerException catch (e) {
-      final status = e.statusCode;
-      if (status == null || status >= 500) {
+      if (_isTransient(e.statusCode)) {
         return await _fallback(readCache, const ServerFailure());
       }
       return left(const ServerFailure());
     }
   }
+
+  /// Transient errors may succeed later, so stale cached data is better than
+  /// an error: no status, 5xx, 408 (request timeout) and 429 (rate limited).
+  /// Other 4xx (400, 403, ...) are client/contract errors that cached data
+  /// would only hide.
+  bool _isTransient(int? status) =>
+      status == null || status >= 500 || status == 408 || status == 429;
 
   /// A failure to save to the cache must not invalidate a successful remote response.
   Future<void> _tryCache(Future<void> Function() save) async {
