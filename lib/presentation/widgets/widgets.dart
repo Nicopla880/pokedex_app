@@ -5,4 +5,5 @@ export 'offline_banner.dart';
 export 'pokemon_card.dart';
 export 'pokemon_type_chip.dart';
 export 'responsive/breakpoints.dart';
+export 'scroll_fade.dart';
 export 'stat_bar.dart';

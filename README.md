@@ -81,6 +81,7 @@ Flow: **UI → Cubit → UseCase → Repository → DataSource**. The widget onl
 - `go_router` with the path URL strategy provides real URLs (`/pokemon/25`) and the browser back button. The address bar follows in-app navigation (`GoRouter.optionURLReflectsImperativeAPIs`) and deep links work: a directly opened detail shows a back button that falls back to the home screen, and invalid ids show a not-found screen. Serving the build needs an SPA fallback to `index.html`.
 - The web manifest does not lock the orientation. Known gap: pull-to-refresh does not respond to mouse drags on web, so refreshing there needs a touch gesture; an explicit refresh action would be the fix.
 - Desktop interaction: hover effect and click cursor on cards.
+- A bottom fade (`ScrollFade`) hints that a list or detail view continues below. It only shows while there is more content, and it is skipped on desktop widths where scrollbars already signal it.
 - Performance: grid built with `GridView.builder` (lazy), cached images and pagination of 20 items. When the first page does not fill a tall viewport, the next page loads automatically so infinite scroll never stalls.
 - **Expected limitations:** CORS and images from another domain (the sprite comes from GitHub raw, which allows it); Hive on web uses IndexedDB, with weaker persistence guarantees than on mobile; initial bundle size. Mitigations: own proxy/CDN for images, deferred loading and the WASM renderer.
 

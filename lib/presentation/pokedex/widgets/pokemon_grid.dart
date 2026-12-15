@@ -104,49 +104,51 @@ class _PokemonGridState extends State<PokemonGrid> {
           alignment: Alignment.topCenter,
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: _maxContentWidth),
-            child: NotificationListener<ScrollMetricsNotification>(
-              onNotification: _onMetrics,
-              child: RefreshIndicator(
-                onRefresh: widget.onRefresh,
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    final columns = gridColumnsFor(constraints.maxWidth);
-                    return CustomScrollView(
-                      controller: _controller,
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      slivers: [
-                        SliverPadding(
-                          padding: EdgeInsets.all(padding),
-                          sliver: SliverGrid.builder(
-                            gridDelegate:
-                                SliverGridDelegateWithFixedCrossAxisCount(
-                                  crossAxisCount: columns,
-                                  mainAxisSpacing: padding,
-                                  crossAxisSpacing: padding,
-                                  mainAxisExtent: _cardExtent(context),
-                                ),
-                            itemCount: widget.state.items.length,
-                            itemBuilder: (context, index) {
-                              final pokemon = widget.state.items[index];
-                              return PokemonCard(
-                                pokemon: pokemon,
-                                onTap: () => widget.onTap(pokemon),
-                              );
-                            },
+            child: ScrollFade(
+              child: NotificationListener<ScrollMetricsNotification>(
+                onNotification: _onMetrics,
+                child: RefreshIndicator(
+                  onRefresh: widget.onRefresh,
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final columns = gridColumnsFor(constraints.maxWidth);
+                      return CustomScrollView(
+                        controller: _controller,
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        slivers: [
+                          SliverPadding(
+                            padding: EdgeInsets.all(padding),
+                            sliver: SliverGrid.builder(
+                              gridDelegate:
+                                  SliverGridDelegateWithFixedCrossAxisCount(
+                                    crossAxisCount: columns,
+                                    mainAxisSpacing: padding,
+                                    crossAxisSpacing: padding,
+                                    mainAxisExtent: _cardExtent(context),
+                                  ),
+                              itemCount: widget.state.items.length,
+                              itemBuilder: (context, index) {
+                                final pokemon = widget.state.items[index];
+                                return PokemonCard(
+                                  pokemon: pokemon,
+                                  onTap: () => widget.onTap(pokemon),
+                                );
+                              },
+                            ),
                           ),
-                        ),
-                        SliverToBoxAdapter(
-                          child: PaginationFooter(
-                            isLoading:
-                                widget.state.status ==
-                                PokedexStatus.loadingMore,
-                            error: widget.state.paginationError,
-                            onRetry: widget.onRetry,
+                          SliverToBoxAdapter(
+                            child: PaginationFooter(
+                              isLoading:
+                                  widget.state.status ==
+                                  PokedexStatus.loadingMore,
+                              error: widget.state.paginationError,
+                              onRetry: widget.onRetry,
+                            ),
                           ),
-                        ),
-                      ],
-                    );
-                  },
+                        ],
+                      );
+                    },
+                  ),
                 ),
               ),
             ),

@@ -38,15 +38,17 @@ class _OneColumn extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      children: [
-        DetailImage(id: detail.id, imageUrl: detail.imageUrl, height: 260),
-        const SizedBox(height: AppSpacing.md),
-        DetailHeader(detail: detail),
-        const SizedBox(height: AppSpacing.lg),
-        DetailInfo(detail: detail),
-      ],
+    return ScrollFade(
+      child: ListView(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        children: [
+          DetailImage(id: detail.id, imageUrl: detail.imageUrl, height: 260),
+          const SizedBox(height: AppSpacing.md),
+          DetailHeader(detail: detail),
+          const SizedBox(height: AppSpacing.lg),
+          DetailInfo(detail: detail),
+        ],
+      ),
     );
   }
 }
@@ -62,23 +64,27 @@ class _TwoColumns extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(
-          child: ListView(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            children: [
-              DetailImage(
-                id: detail.id,
-                imageUrl: detail.imageUrl,
-                height: 320,
-              ),
-              const SizedBox(height: AppSpacing.md),
-              DetailHeader(detail: detail),
-            ],
+          child: ScrollFade(
+            child: ListView(
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              children: [
+                DetailImage(
+                  id: detail.id,
+                  imageUrl: detail.imageUrl,
+                  height: 320,
+                ),
+                const SizedBox(height: AppSpacing.md),
+                DetailHeader(detail: detail),
+              ],
+            ),
           ),
         ),
         Expanded(
-          child: ListView(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            children: [DetailInfo(detail: detail)],
+          child: ScrollFade(
+            child: ListView(
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              children: [DetailInfo(detail: detail)],
+            ),
           ),
         ),
       ],
