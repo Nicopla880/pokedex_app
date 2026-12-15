@@ -1,6 +1,18 @@
 # Pokédex — Flutter Technical Challenge (Mobile + Web)
 
-Pokédex with a paginated list, detail view and offline support on top of [PokéAPI](https://pokeapi.co/).
+[![CI](https://github.com/Nicopla880/pokedex_app/actions/workflows/ci.yml/badge.svg)](https://github.com/Nicopla880/pokedex_app/actions/workflows/ci.yml)
+
+Pokédex with a paginated list, detail view, search and offline support on top of [PokéAPI](https://pokeapi.co/).
+
+## Screenshots
+
+| Web (list) | Web (detail) |
+|---|---|
+| <img src="docs/screenshots/web-list.png" width="480" alt="Web list"> | <img src="docs/screenshots/web-detail.png" width="480" alt="Web detail"> |
+
+| Android (list) | Android (detail) |
+|---|---|
+| <img src="docs/screenshots/android-list.png" width="240" alt="Android list"> | <img src="docs/screenshots/android-detail.png" width="240" alt="Android detail"> |
 
 ## Requirements
 
@@ -15,6 +27,8 @@ flutter run -d chrome        # Web
 flutter test                 # unit and widget tests
 dart analyze                 # very_good_analysis
 ```
+
+The GitHub Actions workflow (`.github/workflows/ci.yml`) runs the same checks on every push and pull request: formatting, `flutter analyze`, `flutter test` and a release web build.
 
 No code generation is used: `build_runner` is not needed. The launcher icons and splash screens are generated from `assets/icon` and `assets/splash` with `dart run flutter_launcher_icons` and `dart run flutter_native_splash:create` (already applied and committed).
 
@@ -72,7 +86,7 @@ Clean Architecture in three layers (domain / data / presentation). The domain de
 Flow: **UI → Cubit → UseCase → Repository → DataSource**. The widget only triggers cubit methods (`loadInitial`, `loadMore`, `refresh`, `retry`) and rebuilds with `BlocBuilder`. Cubits depend on the `UseCase` abstraction, never on Dio/Hive, and pages only consume the cubit provided by the router (`BlocProvider`), so widgets never touch the service locator. Errors travel as `Failure` (`Either`), so the UI knows nothing about infrastructure exceptions. Cubits are created with `get_it` factories, so each screen gets its own instance and tests can inject mocks. `refresh` and `loadMore` share a single in-flight guard with request ids, so stale responses are discarded, and cubits never emit after being closed.
 
 ### Offline and cache
-- **What is stored:** every list page and every visited detail, as JSON in a Hive box (`page_{limit}_{offset}`, `detail_{id}`) together with `savedAt` and `schemaVersion`.
+- **What is stored:** every list page, every visited detail and the search index, as JSON in a Hive box (`page_{limit}_{offset}`, `detail_{id}`, `pokemon_index`) together with `savedAt` and `schemaVersion`.
 - **Strategy:** *network-first*. If the network responds, the data is shown and the cache is updated. If it fails due to network, timeout, 5xx, 408 or 429, the cache is used and the UI shows an "offline" banner while any loaded page came from the cache. A 404 or any other 4xx does not fall back to the cache.
 - **Versioning/invalidation:** if `schemaVersion` changes (or the JSON is corrupt) the entry is discarded and deleted. `savedAt` is stored so a TTL can be added; today entries do not expire by time.
 - **Conflicts:** remote data always wins; the cache is only served when there is no network. Since the API is read-only, there are no local writes to reconcile.
@@ -98,14 +112,14 @@ Flow: **UI → Cubit → UseCase → Repository → DataSource**. The widget onl
 3. **Small widgets, shared formatting:** `PokemonCard`, `AppErrorView`, `StatBar`, etc. in `presentation/widgets/`; name, number and stat-label formatting lives once in `presentation/formatters/pokemon_formatters.dart`, and the logic lives in the cubits. Every file is under 400 lines.
 
 ### Testing
-177 tests: models (parsing of PokéAPI JSON), `DioClient` (error mapping for every Dio error type), local datasource (invalid version and corrupt JSON), repository (online saves cache, offline falls back, 404/4xx do not, 408/429 do), cubits (success, error, empty, pagination, no duplicates, retry, offline, closed cubit, stale requests after refresh), screens with mocked cubits, router (deep link, invalid id, back button) search (matcher, index caching, debounce and stale requests in the cubit, the search flow in the UI), and widgets (card, error view, responsive, skeletons, animations that play once, semantics, fixed text scale, scroll fade). I prioritized the logic where things are most likely to break: pagination and the online/offline strategy. The next tests I would add: an integration test of the list → detail flow on a real device/browser and golden tests for the cards.
+177 tests: models (parsing of PokéAPI JSON), `DioClient` (error mapping for every Dio error type), local datasource (invalid version and corrupt JSON), repository (online saves cache, offline falls back, 404/4xx do not, 408/429 do), cubits (success, error, empty, pagination, no duplicates, retry, offline, closed cubit, stale requests after refresh), screens with mocked cubits, router (deep link, invalid id, back button), search (matcher, index caching, debounce and stale requests in the cubit, the search flow in the UI), and widgets (card, error view, responsive, skeletons, animations that play once, semantics, fixed text scale, scroll fade). I prioritized the logic where things are most likely to break: pagination and the online/offline strategy. The next tests I would add: an integration test of the list → detail flow on a real device/browser and golden tests for the cards.
 
 ### Git
 Small commits per layer/task using [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `refactor:`, `chore:`, `docs:`), one per reviewable unit (scaffold, data, theme/widgets, screens, DI, review fixes, README). Tests ship in the same commit as the code they cover.
 
 ### Next steps (prioritized)
-1. **Cache TTL:** use `savedAt` to refresh stale entries in the background.
-2. **Previous/next navigation in the detail view:** a `PageView` over the loaded list or the search index.
-3. **Integration tests and golden tests** for the list → detail flow.
-4. **Persisted favorites** in a separate box.
-5. **Accessibility and theming:** replace the fixed text scale with a clamp, and add a manual theme selector.
+1. **Cache TTL (stale-while-revalidate):** `savedAt` is already stored. Compare it with a max age (for example 24 h) in `PokemonLocalDataSourceImpl` (it already accepts an injectable clock, so it is testable), serve the stale entry immediately and refresh it in the background, then emit the updated page.
+2. **Previous/next navigation in the detail view:** a `PageView` over the ids of the loaded list (or the search index) passed through the router, preloading the neighbouring details and keeping the Hero. A directly opened `/pokemon/25` would fall back to a single page.
+3. **Integration and golden tests:** an `integration_test` of the list → detail → back flow with a fake `ApiClient` registered in the composition root, plus golden tests for `PokemonCard` in light and dark. Both would run in the existing CI workflow.
+4. **Persisted favorites:** a `FavoritesRepository` interface in the domain, a Hive box of ids in the data layer and a `FavoritesCubit` toggling them, with a heart on the cards and a favorites filter in the list.
+5. **Accessibility and theming:** replace `FixedTextScale` with a clamp (`TextScaler.clamp(maxScaleFactor: 1.3)`) and derive the card extent from the scaled text again, and add a `ThemeCubit` with a persisted light/dark/system selector.
